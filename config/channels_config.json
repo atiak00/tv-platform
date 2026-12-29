@@ -10,7 +10,13 @@
       "vilayet-tv"
     ],
     "excluded_hosts": [
-      "bl.rutube.ru"
+      "bl.rutube.ru",
+      "telewebion.ir",
+      "livekadeh.com",
+      "al-zahratv.com"
+    ],
+    "excluded_tvg_countries": [
+      "ir"
     ],
     "preferred_categories": [
       "Genel",

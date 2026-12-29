@@ -176,6 +176,13 @@ def _is_excluded_host(url: str, excluded_hosts: set[str]) -> bool:
     return any(host == blocked or host.endswith(f".{blocked}") for blocked in excluded_hosts)
 
 
+def _is_excluded_tvg_country(tvg_id: str, excluded_tvg_countries: set[str]) -> bool:
+    if not excluded_tvg_countries or not tvg_id:
+        return False
+    low = tvg_id.strip().lower()
+    return any(f".{cc}@" in low or low.endswith(f".{cc}") for cc in excluded_tvg_countries)
+
+
 def group_entries(
     entries: list[RawM3UEntry],
     priority_channels: list[dict[str, Any]],
@@ -184,6 +191,7 @@ def group_entries(
     include_extra: bool = True,
     excluded_channels: Optional[set[str]] = None,
     excluded_hosts: Optional[set[str]] = None,
+    excluded_tvg_countries: Optional[set[str]] = None,
 ) -> list[dict[str, Any]]:
     """Group catalog entries into logical channels with deduplicated candidate URLs."""
     alias_index = build_alias_index(priority_channels)
@@ -191,12 +199,15 @@ def group_entries(
     seen_urls: set[str] = set()
     excl_ch = {c.strip().lower() for c in (excluded_channels or set()) if c.strip()}
     excl_hosts = {h.strip().lower().rstrip(".") for h in (excluded_hosts or set()) if h.strip()}
+    excl_tvg_cc = {cc.strip().lower().lstrip(".") for cc in (excluded_tvg_countries or set()) if cc.strip()}
 
     for entry in entries:
         url = entry.url.strip()
         if not url or url in seen_urls:
             continue
         if _is_excluded_host(url, excl_hosts):
+            continue
+        if _is_excluded_tvg_country(entry.tvg_id, excl_tvg_cc):
             continue
 
         tz_offset = extract_timezone_offset(entry.name)
@@ -877,6 +888,7 @@ async def run_scan(
     include_extra = bool(settings.get("include_extra_working_channels", True))
     excluded_channels = set(settings.get("excluded_channels") or [])
     excluded_hosts = set(settings.get("excluded_hosts") or [])
+    excluded_tvg_countries = set(settings.get("excluded_tvg_countries") or [])
 
     existing_state = load_json(STATE_PATH, {}) or {}
     existing_favorites = list(existing_state.get("favorites") or [])
@@ -936,6 +948,7 @@ async def run_scan(
             include_extra=include_extra,
             excluded_channels=excluded_channels,
             excluded_hosts=excluded_hosts,
+            excluded_tvg_countries=excluded_tvg_countries,
         )
 
         if channel_id_filter:
