@@ -39,20 +39,20 @@ Tarayıcıdan açın: `http://127.0.0.1:8088`
 
 Bilgisayar ve LG TV aynı Wi-Fi/LAN ağında olmalıdır. Sunucuyu `--lan` ile başlattıktan sonra TV uygulamanıza **Harici Liste (External Playlist)** olarak aşağıdaki kısa adreslerden birini tek seferlik girin:
 
-1. **Önerilen (Karma Rusya + Azerbaycan + İngiltere — TV-Hazır HD Proxy Modu):**
+1. **Önerilen (Karma Rusya + Azerbaycan + İngiltere + Amerika — TV-Hazır HD Proxy Modu):**
    ```
    http://<YEREL_IP>:8088/tv.m3u
    ```
-   Rusya kanalları kategorilerine göre (`Genel`, `Haber`, `Spor`, `Film/Dizi`, `Belgesel`, `Kültür/Müzik`, `Çocuk`), Azerbaycan kanalları **`Azerbaycan`**, İngiltere kanalları ise **`İngiltere`** grubunda toplanır.
+   Kanallar IPTV Smarters içinde 4 temiz ülke grubunda toplanır: **`Rusya`**, **`Azerbaycan`**, **`İngiltere`** ve **`Amerika`**.
 
-2. **Sadece Azerbaycan Kanalları (TV-Hazır):**
-   ```
-   http://<YEREL_IP>:8088/tv-az.m3u
-   ```
-
-3. **Sadece Rusya Kanalları (TV-Hazır):**
+2. **Sadece Rusya Kanalları (TV-Hazır):**
    ```
    http://<YEREL_IP>:8088/tv-ru.m3u
+   ```
+
+3. **Sadece Azerbaycan Kanalları (TV-Hazır):**
+   ```
+   http://<YEREL_IP>:8088/tv-az.m3u
    ```
 
 4. **Sadece İngiltere Kanalları (TV-Hazır):**
@@ -60,12 +60,17 @@ Bilgisayar ve LG TV aynı Wi-Fi/LAN ağında olmalıdır. Sunucuyu `--lan` ile b
    http://<YEREL_IP>:8088/tv-uk.m3u
    ```
 
-5. **Tüm Çalışan Kanallar (Proxy Modu):**
+5. **Sadece Amerika Kanalları (TV-Hazır):**
+   ```
+   http://<YEREL_IP>:8088/tv-us.m3u
+   ```
+
+6. **Tüm Çalışan Kanallar (Proxy Modu):**
    ```
    http://<YEREL_IP>:8088/tv-all.m3u
    ```
 
-6. **Alternatif (Doğrudan Linkler):**
+7. **Alternatif (Doğrudan Linkler):**
    ```
    http://<YEREL_IP>:8088/tv-direct.m3u
    ```
@@ -83,10 +88,11 @@ Bilgisayar ve LG TV aynı Wi-Fi/LAN ağında olmalıdır. Sunucuyu `--lan` ile b
 
 GitHub Actions (`update-playlists.yml`) her **6 saatte bir** ve manuel tetikleme ile resmi `iptv-org` listelerini tarar; `verify=True` standart CA doğrulaması, `AAC` kodek ve hız filtresinden geçen güncel listeleri **GitHub Pages** üzerinden (repo geçmişini şişirmeden `upload-pages-artifact` + `deploy-pages` ile) yayınlar:
 
-- **Karma (RU + AZ + UK TV-Hazır):** `https://atiak00.github.io/tv-platform/tv.m3u`
-- **Sadece Azerbaycan (TV-Hazır):** `https://atiak00.github.io/tv-platform/tv-az.m3u`
+- **Karma (RU + AZ + UK + US TV-Hazır):** `https://atiak00.github.io/tv-platform/tv.m3u`
 - **Sadece Rusya (TV-Hazır):** `https://atiak00.github.io/tv-platform/tv-ru.m3u`
+- **Sadece Azerbaycan (TV-Hazır):** `https://atiak00.github.io/tv-platform/tv-az.m3u`
 - **Sadece İngiltere (TV-Hazır):** `https://atiak00.github.io/tv-platform/tv-uk.m3u`
+- **Sadece Amerika (TV-Hazır):** `https://atiak00.github.io/tv-platform/tv-us.m3u`
 - **Tüm Aktif Kanallar:** `https://atiak00.github.io/tv-platform/tv-all.m3u`
 - **Tarama Durumu:** `https://atiak00.github.io/tv-platform/status.json`
 
@@ -112,5 +118,5 @@ GitHub Actions (`update-playlists.yml`) her **6 saatte bir** ve manuel tetikleme
 
 ## Yapılandırma
 
-- `config/sources.json`: Güvenilir açık kaynak M3U listeleri (varsayılan: `iptv-org` `countries/ru.m3u`, `languages/rus.m3u`, `countries/az.m3u`, `countries/uk.m3u`).
-- `config/channels_config.json`: Öncelikli kanallar (Rusya + Azerbaycan + İngiltere), Kiril/Latin eşleştirmeleri, `timeout_seconds` (`4.5`) ve `curated_playlist_limit` (`350`).
+- `config/sources.json`: Güvenilir açık kaynak M3U listeleri (varsayılan: `iptv-org` `countries/ru.m3u`, `languages/rus.m3u`, `countries/az.m3u`, `countries/uk.m3u`, `countries/us.m3u`).
+- `config/channels_config.json`: Öncelikli kanallar (Rusya + Azerbaycan + İngiltere + Amerika), Kiril/Latin eşleştirmeleri, `timeout_seconds` (`4.5`), `curated_playlist_limit` (`500`) ve `priority_only_countries` (`["US"]`).

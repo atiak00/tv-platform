@@ -219,6 +219,7 @@ def group_entries(
     excluded_tvg_countries: Optional[set[str]] = None,
     excluded_groups_by_country: Optional[dict[str, list[str]]] = None,
     excluded_name_patterns_by_country: Optional[dict[str, list[str]]] = None,
+    priority_only_countries: Optional[set[str]] = None,
 ) -> list[dict[str, Any]]:
     """Group catalog entries into logical channels with deduplicated candidate URLs."""
     alias_index = build_alias_index(priority_channels)
@@ -227,6 +228,7 @@ def group_entries(
     excl_ch = {c.strip().lower() for c in (excluded_channels or set()) if c.strip()}
     excl_hosts = {h.strip().lower().rstrip(".") for h in (excluded_hosts or set()) if h.strip()}
     excl_tvg_cc = {cc.strip().lower().lstrip(".") for cc in (excluded_tvg_countries or set()) if cc.strip()}
+    prio_only_cc = {c.strip().upper() for c in (priority_only_countries or set()) if c.strip()}
     excl_groups_map: dict[str, set[str]] = {
         cc.strip().upper(): {g.strip().lower() for g in (groups or []) if g.strip()}
         for cc, groups in (excluded_groups_by_country or {}).items()
@@ -265,7 +267,7 @@ def group_entries(
             is_priority = True
             priority_rank = int(matched.get("priority", 999))
         else:
-            if priority_only or not include_extra:
+            if priority_only or not include_extra or entry_country in prio_only_cc:
                 continue
             cleaned_base = clean_display_name(base_name)
             base_slug = slugify(cleaned_base)
@@ -940,6 +942,7 @@ async def run_scan(
     excluded_tvg_countries = set(settings.get("excluded_tvg_countries") or [])
     excluded_groups_by_country = dict(settings.get("excluded_groups_by_country") or {})
     excluded_name_patterns_by_country = dict(settings.get("excluded_name_patterns_by_country") or {})
+    priority_only_countries = set(settings.get("priority_only_countries") or [])
 
     existing_state = load_json(STATE_PATH, {}) or {}
     existing_favorites = list(existing_state.get("favorites") or [])
@@ -1002,6 +1005,7 @@ async def run_scan(
             excluded_tvg_countries=excluded_tvg_countries,
             excluded_groups_by_country=excluded_groups_by_country,
             excluded_name_patterns_by_country=excluded_name_patterns_by_country,
+            priority_only_countries=priority_only_countries,
         )
 
         if channel_id_filter:
@@ -1075,7 +1079,7 @@ async def run_scan(
     passes_failsafe = (min_online <= 0 or online_n >= min_online) and (min_tv_ready <= 0 or tv_ready_n >= min_tv_ready)
 
     if save and passes_failsafe:
-        curated_limit = int(settings.get("curated_playlist_limit") or 55)
+        curated_limit = int(settings.get("curated_playlist_limit") or 500)
         atomic_write_text(STATE_PATH, json.dumps(state, ensure_ascii=False, indent=2) + "\n")
         curated_text = generate_playlist_m3u(
             final_channels,
@@ -1123,8 +1127,8 @@ def print_scan_report(state: dict[str, Any], *, max_extra_rows: int = 35) -> Non
     )
     print(f"Çözünürlük dağılımı: {res_str} | Tarama süresi: {summary.get('duration_seconds', 0):.2f} sn")
 
-    curated = select_curated_channels(channels, max_count=350)
-    print(f"\n--- TV-HAZIR MODERN HD ANA LİSTE (/tv.m3u, RU + AZ + UK) ({len(curated)}) ---")
+    curated = select_curated_channels(channels, max_count=500)
+    print(f"\n--- TV-HAZIR MODERN HD ANA LİSTE (/tv.m3u, RU + AZ + UK + US) ({len(curated)}) ---")
     header = f"{'#':>3}  {'Ülke':<4} {'Kanal':<25} {'Kategori':<13} {'Not':<4} {'Çözünürlük':<10} {'Ses':<6} {'Hız':>7} {'Boyut':>7}  {'TTFB'}"
     print(header)
     print("-" * len(header))
@@ -1177,6 +1181,26 @@ def print_scan_report(state: dict[str, Any], *, max_extra_rows: int = 35) -> Non
                 note = f"Ayıklanan ({', '.join(ch.get('quality_flags') or [])}) | {(ch.get('audio_codec') or '-').upper()} | {ch.get('resolution_label')} | {ch.get('segment_size_mb', 0):.1f}MB"
             print(f"{i:>3}  {_truncate(ch['display_name'], 28):<28} {_truncate(ch['category'], 13):<13} {note}")
 
+    us_all = [c for c in channels if (c.get("country") or "RU").upper() == "US"]
+    if us_all:
+        us_online = [c for c in us_all if c.get("status") == "online"]
+        us_ready = [c for c in us_online if c.get("tv_ready")]
+        us_geo = [c for c in us_all if c.get("status") == "geo_blocked"]
+        print(
+            f"\n--- AMERİKA (US) KANALLARI DETAY "
+            f"(Toplam: {len(us_all)} | Aktif: {len(us_online)} | TV-Hazır: {len(us_ready)} | Geo-block: {len(us_geo)}) ---"
+        )
+        shown_us = sorted(
+            us_online,
+            key=lambda c: (0 if c.get("tv_ready") else 1, 0 if c.get("is_priority") else 1, int(c.get("priority_rank") or 999), -int(c.get("height") or 0), int(c.get("latency_ms") or 999999)),
+        )
+        for i, ch in enumerate(shown_us, start=1):
+            if ch.get("tv_ready"):
+                note = f"TV-Hazır ({ch.get('tv_grade')}) | {(ch.get('audio_codec') or '-').upper()} | {ch.get('resolution_label')} | {(ch.get('throughput_kbps') or 0)/1000:.1f}M | {ch.get('segment_size_mb', 0):.1f}MB"
+            else:
+                note = f"Ayıklanan ({', '.join(ch.get('quality_flags') or [])}) | {(ch.get('audio_codec') or '-').upper()} | {ch.get('resolution_label')} | {ch.get('segment_size_mb', 0):.1f}MB"
+            print(f"{i:>3}  {_truncate(ch['display_name'], 28):<28} {_truncate(ch['category'], 13):<13} {note}")
+
     filtered = [c for c in channels if c["status"] == "online" and not c.get("tv_ready", True) and c.get("is_priority")]
     filtered_extra = [c for c in channels if c["status"] == "online" and not c.get("tv_ready", True) and not c.get("is_priority")]
     shown_filtered = filtered + filtered_extra[:15]
@@ -1200,7 +1224,7 @@ def publish_static_site(
     state: dict[str, Any],
     publish_dir: Path,
     *,
-    max_curated: int = 55,
+    max_curated: int = 500,
 ) -> None:
     """Write clean direct-mode playlists and a minimal status page for GitHub Pages."""
     publish_dir.mkdir(parents=True, exist_ok=True)
@@ -1213,12 +1237,14 @@ def publish_static_site(
     tv_az_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="AZ")
     tv_ru_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="RU")
     tv_uk_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="UK")
+    tv_us_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="US")
     tv_all_text = generate_playlist_m3u(channels, mode="direct", scope="all")
 
     atomic_write_text(publish_dir / "tv.m3u", tv_text)
     atomic_write_text(publish_dir / "tv-az.m3u", tv_az_text)
     atomic_write_text(publish_dir / "tv-ru.m3u", tv_ru_text)
     atomic_write_text(publish_dir / "tv-uk.m3u", tv_uk_text)
+    atomic_write_text(publish_dir / "tv-us.m3u", tv_us_text)
     atomic_write_text(publish_dir / "tv-all.m3u", tv_all_text)
 
     status_payload = {
@@ -1229,6 +1255,7 @@ def publish_static_site(
             "tv_az_m3u": sum(1 for ln in tv_az_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_ru_m3u": sum(1 for ln in tv_ru_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_uk_m3u": sum(1 for ln in tv_uk_text.splitlines() if ln.startswith("#EXTINF:")),
+            "tv_us_m3u": sum(1 for ln in tv_us_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_all_m3u": sum(1 for ln in tv_all_text.splitlines() if ln.startswith("#EXTINF:")),
         },
     }
@@ -1241,6 +1268,7 @@ def publish_static_site(
     ru_cc = cc.get("RU") or {}
     az_cc = cc.get("AZ") or {}
     uk_cc = cc.get("UK") or {}
+    us_cc = cc.get("US") or {}
     counts = status_payload["counts"]
 
     html = f"""<!DOCTYPE html>
@@ -1274,12 +1302,14 @@ def publish_static_site(
       <div class="stat"><b>{ru_cc.get("tv_ready", 0)}/{ru_cc.get("online", 0)}</b><span>RU TV-Hazır / Aktif</span></div>
       <div class="stat"><b>{az_cc.get("tv_ready", 0)}/{az_cc.get("online", 0)}</b><span>AZ TV-Hazır / Aktif</span></div>
       <div class="stat"><b>{uk_cc.get("tv_ready", 0)}/{uk_cc.get("online", 0)}</b><span>UK TV-Hazır / Aktif</span></div>
+      <div class="stat"><b>{us_cc.get("tv_ready", 0)}/{us_cc.get("online", 0)}</b><span>US TV-Hazır / Aktif</span></div>
     </div>
     <div class="links">
-      <a class="item" href="tv.m3u">tv.m3u <span>Karma RU + AZ + UK TV-Hazır ({counts["tv_m3u"]} kanal)</span></a>
+      <a class="item" href="tv.m3u">tv.m3u <span>Karma RU + AZ + UK + US TV-Hazır ({counts["tv_m3u"]} kanal)</span></a>
       <a class="item" href="tv-az.m3u">tv-az.m3u <span>Sadece Azerbaycan TV-Hazır ({counts["tv_az_m3u"]} kanal)</span></a>
       <a class="item" href="tv-ru.m3u">tv-ru.m3u <span>Sadece Rusya TV-Hazır ({counts["tv_ru_m3u"]} kanal)</span></a>
       <a class="item" href="tv-uk.m3u">tv-uk.m3u <span>Sadece İngiltere TV-Hazır ({counts["tv_uk_m3u"]} kanal)</span></a>
+      <a class="item" href="tv-us.m3u">tv-us.m3u <span>Sadece Amerika TV-Hazır ({counts["tv_us_m3u"]} kanal)</span></a>
       <a class="item" href="tv-all.m3u">tv-all.m3u <span>Tüm Aktif Kanallar ({counts["tv_all_m3u"]} kanal)</span></a>
     </div>
   </div>
@@ -1337,7 +1367,7 @@ def main() -> None:
 
     if args.publish_dir:
         ch_cfg = load_json(CHANNELS_CONFIG_PATH, {}) or {}
-        max_curated = int((ch_cfg.get("settings") or {}).get("curated_playlist_limit") or 55)
+        max_curated = int((ch_cfg.get("settings") or {}).get("curated_playlist_limit") or 500)
         publish_static_site(state, Path(args.publish_dir), max_curated=max_curated)
         print(f"\nStatik GitHub Pages çıktısı üretildi: {args.publish_dir}")
 

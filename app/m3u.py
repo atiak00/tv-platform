@@ -13,6 +13,13 @@ STREAM_RES_RE = re.compile(r"RESOLUTION=(\d+)x(\d+)", re.IGNORECASE)
 STREAM_BW_RE = re.compile(r"(?:AVERAGE-)?BANDWIDTH=(\d+)", re.IGNORECASE)
 MAP_URI_RE = re.compile(r'URI="([^"]+)"', re.IGNORECASE)
 
+COUNTRY_GROUP_LABELS = {
+    "RU": "Rusya",
+    "AZ": "Azerbaycan",
+    "UK": "İngiltere",
+    "US": "Amerika",
+}
+
 
 def height_to_label(height: int) -> str:
     """Convert vertical pixel height into a human-friendly resolution label."""
@@ -261,7 +268,7 @@ def _escape_m3u_attr(value: str) -> str:
 
 def select_curated_channels(
     channels: list[dict],
-    max_count: int = 350,
+    max_count: int = 500,
     *,
     country: Optional[str] = None,
 ) -> list[dict]:
@@ -314,16 +321,20 @@ def select_curated_channels(
     if want_country is not None:
         return _pick_country(eligible, max_count)
 
-    # Combined /tv.m3u: order RU -> AZ -> UK (within max_count), priority channels first within each
-    ru_pool = [c for c in eligible if (c.get("country") or "RU").upper() not in ("AZ", "UK")]
-    az_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "AZ"]
-    uk_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "UK"]
-    ru_selected = _pick_country(ru_pool, max_count)
-    remaining = max(0, max_count - len(ru_selected))
-    az_selected = _pick_country(az_pool, remaining)
-    remaining = max(0, remaining - len(az_selected))
-    uk_selected = _pick_country(uk_pool, remaining)
-    return ru_selected + az_selected + uk_selected
+    # Combined /tv.m3u: order RU -> AZ -> UK -> US (within max_count), priority channels first within each
+    selected: list[dict] = []
+    remaining = max_count
+    for cc in ("RU", "AZ", "UK", "US"):
+        if remaining <= 0:
+            break
+        if cc == "RU":
+            pool = [c for c in eligible if (c.get("country") or "RU").upper() not in ("AZ", "UK", "US")]
+        else:
+            pool = [c for c in eligible if (c.get("country") or "RU").upper() == cc]
+        picked = _pick_country(pool, remaining)
+        selected.extend(picked)
+        remaining -= len(picked)
+    return selected
 
 
 def generate_playlist_m3u(
@@ -332,20 +343,20 @@ def generate_playlist_m3u(
     mode: str = "direct",
     base_url: Optional[str] = None,
     scope: str = "curated",
-    max_curated: int = 350,
+    max_curated: int = 500,
     country: Optional[str] = None,
 ) -> str:
     """Generate a clean #EXTM3U playlist containing working channels.
 
     scope:
-      - "curated": clean modern TV-ready HD channels (RU + AZ + UK by default)
+      - "curated": clean modern TV-ready HD channels (RU + AZ + UK + US by default)
       - "all": all currently online channels (deduplicated)
     mode:
       - "direct": active upstream stream URL
       - "redirect": {base_url}/go/{channel_id}.m3u8 (instant failover without reloading list)
       - "proxy": {base_url}/api/proxy/{channel_id}/stream.m3u8 (closed Mac proxy for LG webOS/Smarters)
     country:
-      - None: all countries; "RU", "AZ", or "UK": filter to that country
+      - None: all countries; "RU", "AZ", "UK", or "US": filter to that country
     """
     lines = ["#EXTM3U"]
     clean_base = (base_url or "").rstrip("/")
@@ -394,12 +405,7 @@ def generate_playlist_m3u(
         tvg_logo = _escape_m3u_attr(ch.get("tvg_logo", ""))
         ch_country = (ch.get("country") or "RU").upper()
         raw_group = ch.get("category", "Genel")
-        if ch_country == "AZ":
-            group_label = "Azerbaycan"
-        elif ch_country == "UK":
-            group_label = "İngiltere"
-        else:
-            group_label = raw_group
+        group_label = COUNTRY_GROUP_LABELS.get(ch_country, raw_group)
         group = _escape_m3u_attr(group_label)
         name = _escape_m3u_attr(ch.get("display_name", channel_id))
         res_label = active.get("resolution_label") or ch.get("resolution_label") or ""

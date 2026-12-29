@@ -51,8 +51,10 @@
     lgModeHint: document.getElementById("lgModeHint"),
     lanIpChip: document.getElementById("lanIpChip"),
     urlCuratedRedirect: document.getElementById("urlCuratedRedirect"),
+    urlRu: document.getElementById("urlRu"),
     urlAz: document.getElementById("urlAz"),
     urlUk: document.getElementById("urlUk"),
+    urlUs: document.getElementById("urlUs"),
     urlCuratedDirect: document.getElementById("urlCuratedDirect"),
     urlAllRedirect: document.getElementById("urlAllRedirect"),
     toast: document.getElementById("toast"),
@@ -162,8 +164,10 @@
     const base = `http://${state.lanIp}:${state.port}`;
     els.lanIpChip.textContent = `IP: ${state.lanIp}:${state.port}`;
     els.urlCuratedRedirect.textContent = `${base}/tv.m3u`;
+    if (els.urlRu) els.urlRu.textContent = `${base}/tv-ru.m3u`;
     if (els.urlAz) els.urlAz.textContent = `${base}/tv-az.m3u`;
     if (els.urlUk) els.urlUk.textContent = `${base}/tv-uk.m3u`;
+    if (els.urlUs) els.urlUs.textContent = `${base}/tv-us.m3u`;
     els.urlCuratedDirect.textContent = `${base}/tv-direct.m3u`;
     els.urlAllRedirect.textContent = `${base}/tv-all.m3u`;
 
@@ -248,7 +252,7 @@
         ? `<span class="backup-badge">+${ch.backup_count} yedek</span>`
         : "";
       const chCountry = (ch.country || "RU").toUpperCase();
-      const countryClass = chCountry === "AZ" ? " az" : (chCountry === "UK" ? " uk" : "");
+      const countryClass = chCountry === "AZ" ? " az" : (chCountry === "UK" ? " uk" : (chCountry === "US" ? " us" : ""));
       const countryBadge = `<span class="country-badge${countryClass}">${escapeHtml(chCountry)}</span>`;
       const latTxt = ch.latency_ms ? `${ch.latency_ms} ms` : "";
       const gradeBadge = ch.status === "online"

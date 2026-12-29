@@ -3,11 +3,20 @@
     "max_concurrency": 12,
     "timeout_seconds": 4.5,
     "include_extra_working_channels": true,
-    "curated_playlist_limit": 350,
+    "curated_playlist_limit": 500,
+    "priority_only_countries": [
+      "US"
+    ],
     "excluded_groups_by_country": {
       "UK": [
         "Religious",
         "Shop"
+      ],
+      "US": [
+        "Religious",
+        "Shop",
+        "Legislative",
+        "Education"
       ]
     },
     "excluded_name_patterns_by_country": {
@@ -31,6 +40,11 @@
         "^Akaal",
         "^TBN UK",
         "^Al Hiwar"
+      ],
+      "US": [
+        "en Espa[nñ]ol",
+        "\\bDeportes\\b",
+        "\\bSpanish\\b"
       ]
     },
     "excluded_channels": [
@@ -984,6 +998,862 @@
       "country": "UK",
       "priority": 241,
       "aliases": ["Qwest TV Jazz & Beyond", "Qwest TV Jazz"]
+    },
+    {
+      "key": "cnn-us",
+      "display_name": "CNN",
+      "category": "Haber",
+      "country": "US",
+      "priority": 301,
+      "aliases": ["CNN", "CNN HD"]
+    },
+    {
+      "key": "cnn-originals-us",
+      "display_name": "CNN Originals",
+      "category": "Haber",
+      "country": "US",
+      "priority": 302,
+      "aliases": ["CNN Originals"]
+    },
+    {
+      "key": "nbc-news-now-us",
+      "display_name": "NBC News NOW",
+      "category": "Haber",
+      "country": "US",
+      "priority": 303,
+      "aliases": ["NBC News NOW"]
+    },
+    {
+      "key": "abc-news-live-us",
+      "display_name": "ABC News Live",
+      "category": "Haber",
+      "country": "US",
+      "priority": 304,
+      "aliases": ["ABC News Live 1", "ABC News Live"]
+    },
+    {
+      "key": "cbs-news-247-us",
+      "display_name": "CBS News 24/7",
+      "category": "Haber",
+      "country": "US",
+      "priority": 305,
+      "aliases": ["CBS News 24/7"]
+    },
+    {
+      "key": "cbs-news-ny-us",
+      "display_name": "CBS News New York",
+      "category": "Haber",
+      "country": "US",
+      "priority": 306,
+      "aliases": ["CBS News New York"]
+    },
+    {
+      "key": "fox-news-us",
+      "display_name": "Fox News",
+      "category": "Haber",
+      "country": "US",
+      "priority": 307,
+      "aliases": ["Fox News Channel", "Fox News International", "Fox News"]
+    },
+    {
+      "key": "livenow-from-fox-us",
+      "display_name": "LiveNOW from FOX",
+      "category": "Haber",
+      "country": "US",
+      "priority": 308,
+      "aliases": ["LiveNOW from FOX"]
+    },
+    {
+      "key": "bloomberg-tv-us",
+      "display_name": "Bloomberg TV",
+      "category": "Haber",
+      "country": "US",
+      "priority": 309,
+      "aliases": ["Bloomberg TV", "Bloomberg TV Live Event"]
+    },
+    {
+      "key": "bloomberg-originals-us",
+      "display_name": "Bloomberg Originals",
+      "category": "Haber",
+      "country": "US",
+      "priority": 310,
+      "aliases": ["Bloomberg Originals", "Bloomberg Originals SD"]
+    },
+    {
+      "key": "fox-business-us",
+      "display_name": "Fox Business",
+      "category": "Haber",
+      "country": "US",
+      "priority": 311,
+      "aliases": ["Fox Business Network", "Fox Business"]
+    },
+    {
+      "key": "reuters-tv-us",
+      "display_name": "Reuters TV",
+      "category": "Haber",
+      "country": "US",
+      "priority": 312,
+      "aliases": ["Reuters TV"]
+    },
+    {
+      "key": "scripps-news-us",
+      "display_name": "Scripps News",
+      "category": "Haber",
+      "country": "US",
+      "priority": 313,
+      "aliases": ["Scripps News"]
+    },
+    {
+      "key": "newsmax-tv-us",
+      "display_name": "Newsmax TV",
+      "category": "Haber",
+      "country": "US",
+      "priority": 314,
+      "aliases": ["Newsmax TV", "Newsmax 2"]
+    },
+    {
+      "key": "cheddar-news-us",
+      "display_name": "Cheddar News",
+      "category": "Haber",
+      "country": "US",
+      "priority": 315,
+      "aliases": ["Cheddar News"]
+    },
+    {
+      "key": "fox-weather-us",
+      "display_name": "Fox Weather",
+      "category": "Haber",
+      "country": "US",
+      "priority": 316,
+      "aliases": ["Fox Weather"]
+    },
+    {
+      "key": "accuweather-now-us",
+      "display_name": "AccuWeather NOW",
+      "category": "Haber",
+      "country": "US",
+      "priority": 317,
+      "aliases": ["AccuWeather NOW"]
+    },
+    {
+      "key": "the-weather-channel-us",
+      "display_name": "The Weather Channel",
+      "category": "Haber",
+      "country": "US",
+      "priority": 318,
+      "aliases": ["The Weather Channel"]
+    },
+    {
+      "key": "weathernation-us",
+      "display_name": "WeatherNation",
+      "category": "Haber",
+      "country": "US",
+      "priority": 319,
+      "aliases": ["WeatherNation"]
+    },
+    {
+      "key": "abc-us",
+      "display_name": "ABC",
+      "category": "Genel",
+      "country": "US",
+      "priority": 321,
+      "aliases": ["ABC"]
+    },
+    {
+      "key": "nbc-us",
+      "display_name": "NBC",
+      "category": "Genel",
+      "country": "US",
+      "priority": 322,
+      "aliases": ["NBC"]
+    },
+    {
+      "key": "fox-us",
+      "display_name": "Fox",
+      "category": "Genel",
+      "country": "US",
+      "priority": 323,
+      "aliases": ["Fox"]
+    },
+    {
+      "key": "pbs-us",
+      "display_name": "PBS",
+      "category": "Genel",
+      "country": "US",
+      "priority": 324,
+      "aliases": ["PBS"]
+    },
+    {
+      "key": "bbc-america-us",
+      "display_name": "BBC America",
+      "category": "Genel",
+      "country": "US",
+      "priority": 325,
+      "aliases": ["BBC America"]
+    },
+    {
+      "key": "usa-network-us",
+      "display_name": "USA Network",
+      "category": "Genel",
+      "country": "US",
+      "priority": 326,
+      "aliases": ["USA Network"]
+    },
+    {
+      "key": "bravo-us",
+      "display_name": "Bravo",
+      "category": "Genel",
+      "country": "US",
+      "priority": 327,
+      "aliases": ["Bravo", "Bravo (United States)"]
+    },
+    {
+      "key": "ion-tv-us",
+      "display_name": "ION TV",
+      "category": "Genel",
+      "country": "US",
+      "priority": 328,
+      "aliases": ["ION TV"]
+    },
+    {
+      "key": "ion-plus-us",
+      "display_name": "ION Plus",
+      "category": "Genel",
+      "country": "US",
+      "priority": 329,
+      "aliases": ["ION Plus"]
+    },
+    {
+      "key": "ion-mystery-us",
+      "display_name": "ION Mystery",
+      "category": "Genel",
+      "country": "US",
+      "priority": 330,
+      "aliases": ["ION Mystery"]
+    },
+    {
+      "key": "metv-us",
+      "display_name": "MeTV",
+      "category": "Genel",
+      "country": "US",
+      "priority": 331,
+      "aliases": ["MeTV"]
+    },
+    {
+      "key": "bounce-us",
+      "display_name": "Bounce",
+      "category": "Genel",
+      "country": "US",
+      "priority": 332,
+      "aliases": ["Bounce", "Bounce XL"]
+    },
+    {
+      "key": "grit-xtra-us",
+      "display_name": "Grit Xtra",
+      "category": "Genel",
+      "country": "US",
+      "priority": 333,
+      "aliases": ["Grit Xtra"]
+    },
+    {
+      "key": "espn-us",
+      "display_name": "ESPN",
+      "category": "Spor",
+      "country": "US",
+      "priority": 334,
+      "aliases": ["ESPN", "ESPN (United States)", "ESPN (United States) HD"]
+    },
+    {
+      "key": "espn-2-us",
+      "display_name": "ESPN 2",
+      "category": "Spor",
+      "country": "US",
+      "priority": 335,
+      "aliases": ["ESPN 2", "ESPN 2 HD"]
+    },
+    {
+      "key": "espnu-us",
+      "display_name": "ESPNU",
+      "category": "Spor",
+      "country": "US",
+      "priority": 336,
+      "aliases": ["ESPNU", "ESPNU HD"]
+    },
+    {
+      "key": "fox-sports-1-us",
+      "display_name": "Fox Sports 1",
+      "category": "Spor",
+      "country": "US",
+      "priority": 337,
+      "aliases": ["Fox Sports 1"]
+    },
+    {
+      "key": "fox-sports-2-us",
+      "display_name": "Fox Sports 2",
+      "category": "Spor",
+      "country": "US",
+      "priority": 338,
+      "aliases": ["Fox Sports 2"]
+    },
+    {
+      "key": "cbs-sports-hq-us",
+      "display_name": "CBS Sports HQ",
+      "category": "Spor",
+      "country": "US",
+      "priority": 339,
+      "aliases": ["CBS Sports HQ"]
+    },
+    {
+      "key": "cbs-sports-golazo-us",
+      "display_name": "CBS Sports Golazo",
+      "category": "Spor",
+      "country": "US",
+      "priority": 340,
+      "aliases": ["CBS Sports Golazo Network"]
+    },
+    {
+      "key": "nbc-sports-now-us",
+      "display_name": "NBC Sports NOW",
+      "category": "Spor",
+      "country": "US",
+      "priority": 341,
+      "aliases": ["NBC Sports NOW"]
+    },
+    {
+      "key": "nfl-network-us",
+      "display_name": "NFL Network",
+      "category": "Spor",
+      "country": "US",
+      "priority": 342,
+      "aliases": ["NFL Network"]
+    },
+    {
+      "key": "nfl-channel-us",
+      "display_name": "NFL Channel",
+      "category": "Spor",
+      "country": "US",
+      "priority": 343,
+      "aliases": ["NFL Channel"]
+    },
+    {
+      "key": "nba-tv-us",
+      "display_name": "NBA TV",
+      "category": "Spor",
+      "country": "US",
+      "priority": 344,
+      "aliases": ["NBA TV"]
+    },
+    {
+      "key": "nhl-network-us",
+      "display_name": "NHL Network",
+      "category": "Spor",
+      "country": "US",
+      "priority": 345,
+      "aliases": ["NHL Network"]
+    },
+    {
+      "key": "mlb-us",
+      "display_name": "MLB",
+      "category": "Spor",
+      "country": "US",
+      "priority": 346,
+      "aliases": ["MLB"]
+    },
+    {
+      "key": "bein-sports-xtra-us",
+      "display_name": "beIN SPORTS XTRA",
+      "category": "Spor",
+      "country": "US",
+      "priority": 347,
+      "aliases": ["beIN SPORTS XTRA"]
+    },
+    {
+      "key": "fubo-sports-us",
+      "display_name": "Fubo Sports Network",
+      "category": "Spor",
+      "country": "US",
+      "priority": 348,
+      "aliases": ["Fubo Sports Network", "Fubo Sports Network HD"]
+    },
+    {
+      "key": "stadium-us",
+      "display_name": "Stadium",
+      "category": "Spor",
+      "country": "US",
+      "priority": 349,
+      "aliases": ["Stadium"]
+    },
+    {
+      "key": "tennis-channel-us",
+      "display_name": "Tennis Channel",
+      "category": "Spor",
+      "country": "US",
+      "priority": 350,
+      "aliases": ["Tennis Channel", "Tennis Channel 2"]
+    },
+    {
+      "key": "golf-channel-us",
+      "display_name": "Golf Channel",
+      "category": "Spor",
+      "country": "US",
+      "priority": 351,
+      "aliases": ["Golf Channel", "Golf Channel (United States)"]
+    },
+    {
+      "key": "red-bull-tv-us",
+      "display_name": "Red Bull TV US",
+      "category": "Spor",
+      "country": "US",
+      "priority": 352,
+      "aliases": ["Red Bull TV US"]
+    },
+    {
+      "key": "speedvision-us",
+      "display_name": "SPEEDVISION",
+      "category": "Spor",
+      "country": "US",
+      "priority": 353,
+      "aliases": ["SPEEDVISION"]
+    },
+    {
+      "key": "amc-thrillers-us",
+      "display_name": "AMC Thrillers",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 354,
+      "aliases": ["AMC Thrillers", "Stories by AMC"]
+    },
+    {
+      "key": "fx-us",
+      "display_name": "FX",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 355,
+      "aliases": ["FX", "FX (United States)"]
+    },
+    {
+      "key": "fxx-us",
+      "display_name": "FXX",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 356,
+      "aliases": ["FXX"]
+    },
+    {
+      "key": "tnt-us",
+      "display_name": "TNT (US)",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 357,
+      "aliases": ["TNT", "TNT (United States)"]
+    },
+    {
+      "key": "tbs-us",
+      "display_name": "TBS",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 358,
+      "aliases": ["TBS"]
+    },
+    {
+      "key": "syfy-us",
+      "display_name": "SYFY",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 359,
+      "aliases": ["SYFY"]
+    },
+    {
+      "key": "paramount-network-us",
+      "display_name": "Paramount Network",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 360,
+      "aliases": ["Paramount Network", "Paramount Network (United States)"]
+    },
+    {
+      "key": "paramount-movie-channel-us",
+      "display_name": "Paramount Movie Channel",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 361,
+      "aliases": ["Paramount Movie Channel", "Paramount+ Picks"]
+    },
+    {
+      "key": "starz-us",
+      "display_name": "Starz",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 362,
+      "aliases": ["Starz", "Starz West"]
+    },
+    {
+      "key": "starz-comedy-us",
+      "display_name": "Starz Comedy",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 363,
+      "aliases": ["Starz Comedy"]
+    },
+    {
+      "key": "cinemax-hits-us",
+      "display_name": "Cinemax Hits",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 364,
+      "aliases": ["Cinemax Hits", "Cinemax Classics", "Cinemax (United States) West"]
+    },
+    {
+      "key": "hallmark-channel-us",
+      "display_name": "Hallmark Channel",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 365,
+      "aliases": ["Hallmark Channel", "Hallmark Movies & More"]
+    },
+    {
+      "key": "lifetime-movies-us",
+      "display_name": "Lifetime Movies",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 366,
+      "aliases": ["Lifetime Movies"]
+    },
+    {
+      "key": "comedy-central-us",
+      "display_name": "Comedy Central",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 367,
+      "aliases": ["Comedy Central", "Comedy Central (United States)", "Comedy Central Pluto TV"]
+    },
+    {
+      "key": "pluto-action-us",
+      "display_name": "Pluto TV Action",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 368,
+      "aliases": ["Pluto TV Action"]
+    },
+    {
+      "key": "pluto-comedy-us",
+      "display_name": "Pluto TV Comedy",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 369,
+      "aliases": ["Pluto TV Comedy"]
+    },
+    {
+      "key": "pluto-drama-us",
+      "display_name": "Pluto TV Drama",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 370,
+      "aliases": ["Pluto TV Drama"]
+    },
+    {
+      "key": "pluto-scifi-us",
+      "display_name": "Pluto TV Sci-Fi",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 371,
+      "aliases": ["Pluto TV Sci-Fi"]
+    },
+    {
+      "key": "pluto-thrillers-us",
+      "display_name": "Pluto TV Thrillers",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 372,
+      "aliases": ["Pluto TV Thrillers"]
+    },
+    {
+      "key": "pluto-horror-us",
+      "display_name": "Pluto TV Horror",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 373,
+      "aliases": ["Pluto TV Horror"]
+    },
+    {
+      "key": "pluto-crime-movies-us",
+      "display_name": "Pluto TV Crime Movies",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 374,
+      "aliases": ["Pluto TV Crime Movies", "Pluto TV Crime Drama"]
+    },
+    {
+      "key": "50-cent-action-us",
+      "display_name": "50 Cent Action",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 375,
+      "aliases": ["50 Cent Action"]
+    },
+    {
+      "key": "laff-us",
+      "display_name": "Laff",
+      "category": "Film/Dizi",
+      "country": "US",
+      "priority": 376,
+      "aliases": ["Laff"]
+    },
+    {
+      "key": "natgeo-us",
+      "display_name": "National Geographic",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 377,
+      "aliases": ["National Geographic", "National Geographic (United States)"]
+    },
+    {
+      "key": "natgeo-wild-us",
+      "display_name": "National Geographic Wild",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 378,
+      "aliases": ["National Geographic Wild", "National Geographic Wild (United States)"]
+    },
+    {
+      "key": "discovery-us",
+      "display_name": "Discovery Channel",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 379,
+      "aliases": ["Discovery Channel", "Discovery Channel (United States)"]
+    },
+    {
+      "key": "discovery-science-us",
+      "display_name": "Discovery Science",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 380,
+      "aliases": ["Discovery Science", "Discovery Science (United States)"]
+    },
+    {
+      "key": "discovery-turbo-us",
+      "display_name": "Discovery Turbo",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 381,
+      "aliases": ["Discovery Turbo", "Discovery Turbo (United States)"]
+    },
+    {
+      "key": "history-us",
+      "display_name": "History",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 382,
+      "aliases": ["History", "History (United States)"]
+    },
+    {
+      "key": "history-hit-us",
+      "display_name": "History Hit",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 383,
+      "aliases": ["History Hit"]
+    },
+    {
+      "key": "military-history-us",
+      "display_name": "Military History",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 384,
+      "aliases": ["Military History"]
+    },
+    {
+      "key": "animal-planet-us",
+      "display_name": "Animal Planet (US)",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 385,
+      "aliases": ["Animal Planet", "Animal Planet (United States)"]
+    },
+    {
+      "key": "smithsonian-us",
+      "display_name": "Smithsonian Channel Selects",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 386,
+      "aliases": ["Smithsonian Channel Selects"]
+    },
+    {
+      "key": "pbs-nature-us",
+      "display_name": "PBS Nature",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 387,
+      "aliases": ["PBS Nature"]
+    },
+    {
+      "key": "court-tv-us",
+      "display_name": "Court TV",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 388,
+      "aliases": ["Court TV"]
+    },
+    {
+      "key": "law-and-crime-us",
+      "display_name": "Law & Crime",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 389,
+      "aliases": ["Law & Crime"]
+    },
+    {
+      "key": "crime-investigation-us",
+      "display_name": "Crime + Investigation",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 390,
+      "aliases": ["Crime + Investigation", "Crime + Investigation (United States)"]
+    },
+    {
+      "key": "vice-tv-us",
+      "display_name": "VICE TV",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 391,
+      "aliases": ["VICE TV"]
+    },
+    {
+      "key": "food-network-us",
+      "display_name": "Food Network",
+      "category": "Belgesel",
+      "country": "US",
+      "priority": 392,
+      "aliases": ["Food Network", "Food Network (United States)"]
+    },
+    {
+      "key": "mtv-us",
+      "display_name": "MTV (US)",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 393,
+      "aliases": ["MTV", "MTV (United States)", "MTV Pluto TV"]
+    },
+    {
+      "key": "mtv-live-us",
+      "display_name": "MTV Live",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 394,
+      "aliases": ["MTV Live"]
+    },
+    {
+      "key": "mtv-biggest-pop-us",
+      "display_name": "MTV Biggest Pop",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 395,
+      "aliases": ["MTV Biggest Pop"]
+    },
+    {
+      "key": "vevo-pop-us",
+      "display_name": "Vevo Pop",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 396,
+      "aliases": ["Vevo Pop"]
+    },
+    {
+      "key": "vevo-80s-us",
+      "display_name": "Vevo '80s",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 397,
+      "aliases": ["Vevo '80s"]
+    },
+    {
+      "key": "vevo-90s-us",
+      "display_name": "Vevo '90s",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 398,
+      "aliases": ["Vevo '90s"]
+    },
+    {
+      "key": "vevo-2k-us",
+      "display_name": "Vevo 2K",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 399,
+      "aliases": ["Vevo 2K"]
+    },
+    {
+      "key": "vevo-retro-rock-us",
+      "display_name": "Vevo Retro Rock",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 400,
+      "aliases": ["Vevo Retro Rock"]
+    },
+    {
+      "key": "vevo-hip-hop-us",
+      "display_name": "Vevo Hip Hop",
+      "category": "Kültür/Müzik",
+      "country": "US",
+      "priority": 401,
+      "aliases": ["Vevo Hip Hop", "Vevo R&B"]
+    },
+    {
+      "key": "disney-channel-us",
+      "display_name": "Disney Channel",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 402,
+      "aliases": ["Disney Channel", "Disney Channel (United States)"]
+    },
+    {
+      "key": "disney-junior-us",
+      "display_name": "Disney Junior",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 403,
+      "aliases": ["Disney Junior", "Disney Junior (United States)"]
+    },
+    {
+      "key": "disney-xd-us",
+      "display_name": "Disney XD",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 404,
+      "aliases": ["Disney XD", "Disney XD (United States)"]
+    },
+    {
+      "key": "cartoon-network-us",
+      "display_name": "Cartoon Network (US)",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 405,
+      "aliases": ["Cartoon Network", "Cartoon Network (United States)"]
+    },
+    {
+      "key": "nickelodeon-us",
+      "display_name": "Nickelodeon",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 406,
+      "aliases": ["Nickelodeon", "Nickelodeon (United States)", "Nickelodeon Pluto TV"]
+    },
+    {
+      "key": "nick-jr-us",
+      "display_name": "Nick Jr.",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 407,
+      "aliases": ["Nick Jr. Pluto TV", "Nick Jr."]
+    },
+    {
+      "key": "metv-toons-us",
+      "display_name": "MeTV Toons",
+      "category": "Çocuk",
+      "country": "US",
+      "priority": 408,
+      "aliases": ["MeTV Toons"]
     }
   ]
 }

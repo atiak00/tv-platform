@@ -426,6 +426,12 @@ body {
   border-color: rgba(168, 85, 247, 0.4);
 }
 
+.country-badge.us {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.4);
+}
+
 .star-btn {
   background: transparent;
   border: none;
