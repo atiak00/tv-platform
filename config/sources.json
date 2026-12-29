@@ -23,6 +23,14 @@
       "url": "https://iptv-org.github.io/iptv/countries/az.m3u",
       "enabled": true,
       "trusted": true
+    },
+    {
+      "id": "iptv-org-uk",
+      "name": "iptv-org United Kingdom (Official Country List)",
+      "country": "UK",
+      "url": "https://iptv-org.github.io/iptv/countries/uk.m3u",
+      "enabled": true,
+      "trusted": true
     }
   ]
 }

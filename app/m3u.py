@@ -67,6 +67,26 @@ class HlsAnalysis:
     target_duration: int = 6
 
 
+def _split_extinf_header_and_name(line: str) -> tuple[str, str]:
+    """Split an #EXTINF line on the first comma outside double quotes."""
+    payload = line[8:] if line.startswith("#EXTINF:") else line
+    in_quotes = False
+    escaped = False
+    for idx, ch in enumerate(payload):
+        if escaped:
+            escaped = False
+            continue
+        if ch == "\\" and in_quotes:
+            escaped = True
+            continue
+        if ch == '"':
+            in_quotes = not in_quotes
+            continue
+        if ch == "," and not in_quotes:
+            return payload[:idx], payload[idx + 1 :].strip()
+    return payload, ""
+
+
 def parse_m3u_catalog(text: str, source_id: str = "", country: str = "RU") -> list[RawM3UEntry]:
     """Parse a catalog M3U file into RawM3UEntry records."""
     if not text:
@@ -83,13 +103,7 @@ def parse_m3u_catalog(text: str, source_id: str = "", country: str = "RU") -> li
         if not line:
             continue
         if line.startswith("#EXTINF:"):
-            comma_idx = line.find(",")
-            if comma_idx != -1:
-                header_part = line[8:comma_idx]
-                name = line[comma_idx + 1 :].strip()
-            else:
-                header_part = line[8:]
-                name = ""
+            header_part, name = _split_extinf_header_and_name(line)
             attrs = {m.group(1).lower(): m.group(2).strip() for m in ATTR_RE.finditer(header_part)}
             pending_meta = (name, attrs)
             continue
@@ -247,7 +261,7 @@ def _escape_m3u_attr(value: str) -> str:
 
 def select_curated_channels(
     channels: list[dict],
-    max_count: int = 250,
+    max_count: int = 350,
     *,
     country: Optional[str] = None,
 ) -> list[dict]:
@@ -300,13 +314,16 @@ def select_curated_channels(
     if want_country is not None:
         return _pick_country(eligible, max_count)
 
-    # Combined /tv.m3u: include ALL TV-ready RU + AZ channels (within max_count), priority channels first
-    ru_pool = [c for c in eligible if (c.get("country") or "RU").upper() != "AZ"]
+    # Combined /tv.m3u: order RU -> AZ -> UK (within max_count), priority channels first within each
+    ru_pool = [c for c in eligible if (c.get("country") or "RU").upper() not in ("AZ", "UK")]
     az_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "AZ"]
+    uk_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "UK"]
     ru_selected = _pick_country(ru_pool, max_count)
-    az_limit = max(0, max_count - len(ru_selected))
-    az_selected = _pick_country(az_pool, az_limit)
-    return ru_selected + az_selected
+    remaining = max(0, max_count - len(ru_selected))
+    az_selected = _pick_country(az_pool, remaining)
+    remaining = max(0, remaining - len(az_selected))
+    uk_selected = _pick_country(uk_pool, remaining)
+    return ru_selected + az_selected + uk_selected
 
 
 def generate_playlist_m3u(
@@ -315,20 +332,20 @@ def generate_playlist_m3u(
     mode: str = "direct",
     base_url: Optional[str] = None,
     scope: str = "curated",
-    max_curated: int = 250,
+    max_curated: int = 350,
     country: Optional[str] = None,
 ) -> str:
     """Generate a clean #EXTM3U playlist containing working channels.
 
     scope:
-      - "curated": clean modern TV-ready HD channels (RU + AZ by default)
+      - "curated": clean modern TV-ready HD channels (RU + AZ + UK by default)
       - "all": all currently online channels (deduplicated)
     mode:
       - "direct": active upstream stream URL
       - "redirect": {base_url}/go/{channel_id}.m3u8 (instant failover without reloading list)
       - "proxy": {base_url}/api/proxy/{channel_id}/stream.m3u8 (closed Mac proxy for LG webOS/Smarters)
     country:
-      - None: all countries; "RU" or "AZ": filter to that country
+      - None: all countries; "RU", "AZ", or "UK": filter to that country
     """
     lines = ["#EXTM3U"]
     clean_base = (base_url or "").rstrip("/")
@@ -377,7 +394,13 @@ def generate_playlist_m3u(
         tvg_logo = _escape_m3u_attr(ch.get("tvg_logo", ""))
         ch_country = (ch.get("country") or "RU").upper()
         raw_group = ch.get("category", "Genel")
-        group = _escape_m3u_attr("Azerbaycan" if ch_country == "AZ" else raw_group)
+        if ch_country == "AZ":
+            group_label = "Azerbaycan"
+        elif ch_country == "UK":
+            group_label = "İngiltere"
+        else:
+            group_label = raw_group
+        group = _escape_m3u_attr(group_label)
         name = _escape_m3u_attr(ch.get("display_name", channel_id))
         res_label = active.get("resolution_label") or ch.get("resolution_label") or ""
         tz_note = f" ({active.get('timezone_offset')})" if active.get("is_timezone_variant") and active.get("timezone_offset") else ""

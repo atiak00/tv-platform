@@ -156,14 +156,16 @@ def map_group_to_category(group_title: str) -> str:
     return "Genel"
 
 
-def build_alias_index(priority_channels: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    index: dict[str, dict[str, Any]] = {}
+def build_alias_index(priority_channels: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, Any]]:
+    index: dict[tuple[str, str], dict[str, Any]] = {}
     for item in priority_channels:
+        item_country = (item.get("country") or "RU").upper()
         names = [item.get("display_name", "")] + list(item.get("aliases") or [])
         for raw_alias in names:
             norm = normalize_channel_name(raw_alias)
-            if norm and norm not in index:
-                index[norm] = item
+            key = (item_country, norm)
+            if norm and key not in index:
+                index[key] = item
     return index
 
 
@@ -183,6 +185,29 @@ def _is_excluded_tvg_country(tvg_id: str, excluded_tvg_countries: set[str]) -> b
     return any(f".{cc}@" in low or low.endswith(f".{cc}") for cc in excluded_tvg_countries)
 
 
+def _is_excluded_group_for_country(
+    group_title: str,
+    country: str,
+    excluded_groups_by_country: dict[str, set[str]],
+) -> bool:
+    blocked_groups = excluded_groups_by_country.get(country)
+    if not blocked_groups or not group_title:
+        return False
+    tokens = {tok.strip().lower() for tok in group_title.split(";") if tok.strip()}
+    return any(tok in blocked_groups for tok in tokens)
+
+
+def _is_excluded_name_for_country(
+    name: str,
+    country: str,
+    excluded_patterns_by_country: dict[str, list[re.Pattern[str]]],
+) -> bool:
+    patterns = excluded_patterns_by_country.get(country)
+    if not patterns or not name:
+        return False
+    return any(pat.search(name) for pat in patterns)
+
+
 def group_entries(
     entries: list[RawM3UEntry],
     priority_channels: list[dict[str, Any]],
@@ -192,6 +217,8 @@ def group_entries(
     excluded_channels: Optional[set[str]] = None,
     excluded_hosts: Optional[set[str]] = None,
     excluded_tvg_countries: Optional[set[str]] = None,
+    excluded_groups_by_country: Optional[dict[str, list[str]]] = None,
+    excluded_name_patterns_by_country: Optional[dict[str, list[str]]] = None,
 ) -> list[dict[str, Any]]:
     """Group catalog entries into logical channels with deduplicated candidate URLs."""
     alias_index = build_alias_index(priority_channels)
@@ -200,6 +227,14 @@ def group_entries(
     excl_ch = {c.strip().lower() for c in (excluded_channels or set()) if c.strip()}
     excl_hosts = {h.strip().lower().rstrip(".") for h in (excluded_hosts or set()) if h.strip()}
     excl_tvg_cc = {cc.strip().lower().lstrip(".") for cc in (excluded_tvg_countries or set()) if cc.strip()}
+    excl_groups_map: dict[str, set[str]] = {
+        cc.strip().upper(): {g.strip().lower() for g in (groups or []) if g.strip()}
+        for cc, groups in (excluded_groups_by_country or {}).items()
+    }
+    excl_patterns_map: dict[str, list[re.Pattern[str]]] = {
+        cc.strip().upper(): [re.compile(p, re.IGNORECASE) for p in (pats or []) if p.strip()]
+        for cc, pats in (excluded_name_patterns_by_country or {}).items()
+    }
 
     for entry in entries:
         url = entry.url.strip()
@@ -210,10 +245,16 @@ def group_entries(
         if _is_excluded_tvg_country(entry.tvg_id, excl_tvg_cc):
             continue
 
+        entry_country = (entry.country or "RU").upper()
+        if _is_excluded_group_for_country(entry.group_title, entry_country, excl_groups_map):
+            continue
+        if _is_excluded_name_for_country(entry.name, entry_country, excl_patterns_map):
+            continue
+
         tz_offset = extract_timezone_offset(entry.name)
         base_name = strip_timezone_tag(entry.name) if tz_offset else entry.name
         norm = normalize_channel_name(base_name)
-        matched = alias_index.get(norm)
+        matched = alias_index.get((entry_country, norm))
         is_tz_variant = tz_offset is not None
 
         if matched is not None:
@@ -897,6 +938,8 @@ async def run_scan(
     excluded_channels = set(settings.get("excluded_channels") or [])
     excluded_hosts = set(settings.get("excluded_hosts") or [])
     excluded_tvg_countries = set(settings.get("excluded_tvg_countries") or [])
+    excluded_groups_by_country = dict(settings.get("excluded_groups_by_country") or {})
+    excluded_name_patterns_by_country = dict(settings.get("excluded_name_patterns_by_country") or {})
 
     existing_state = load_json(STATE_PATH, {}) or {}
     existing_favorites = list(existing_state.get("favorites") or [])
@@ -957,6 +1000,8 @@ async def run_scan(
             excluded_channels=excluded_channels,
             excluded_hosts=excluded_hosts,
             excluded_tvg_countries=excluded_tvg_countries,
+            excluded_groups_by_country=excluded_groups_by_country,
+            excluded_name_patterns_by_country=excluded_name_patterns_by_country,
         )
 
         if channel_id_filter:
@@ -1078,8 +1123,8 @@ def print_scan_report(state: dict[str, Any], *, max_extra_rows: int = 35) -> Non
     )
     print(f"Çözünürlük dağılımı: {res_str} | Tarama süresi: {summary.get('duration_seconds', 0):.2f} sn")
 
-    curated = select_curated_channels(channels, max_count=250)
-    print(f"\n--- TV-HAZIR MODERN HD ANA LİSTE (/tv.m3u, RU + AZ) ({len(curated)}) ---")
+    curated = select_curated_channels(channels, max_count=350)
+    print(f"\n--- TV-HAZIR MODERN HD ANA LİSTE (/tv.m3u, RU + AZ + UK) ({len(curated)}) ---")
     header = f"{'#':>3}  {'Ülke':<4} {'Kanal':<25} {'Kategori':<13} {'Not':<4} {'Çözünürlük':<10} {'Ses':<6} {'Hız':>7} {'Boyut':>7}  {'TTFB'}"
     print(header)
     print("-" * len(header))
@@ -1111,6 +1156,26 @@ def print_scan_report(state: dict[str, Any], *, max_extra_rows: int = 35) -> Non
             else:
                 note = f"Kapalı ({ch.get('error') or ch.get('http_status')})"
             print(f"{i:>3}  {_truncate(ch['display_name'], 26):<26} {_truncate(ch['category'], 13):<13} {note}")
+
+    uk_all = [c for c in channels if (c.get("country") or "RU").upper() == "UK"]
+    if uk_all:
+        uk_online = [c for c in uk_all if c.get("status") == "online"]
+        uk_ready = [c for c in uk_online if c.get("tv_ready")]
+        uk_geo = [c for c in uk_all if c.get("status") == "geo_blocked"]
+        print(
+            f"\n--- İNGİLTERE (UK) KANALLARI DETAY "
+            f"(Toplam: {len(uk_all)} | Aktif: {len(uk_online)} | TV-Hazır: {len(uk_ready)} | Geo-block: {len(uk_geo)}) ---"
+        )
+        shown_uk = sorted(
+            uk_online,
+            key=lambda c: (0 if c.get("tv_ready") else 1, 0 if c.get("is_priority") else 1, int(c.get("priority_rank") or 999), -int(c.get("height") or 0), int(c.get("latency_ms") or 999999)),
+        )
+        for i, ch in enumerate(shown_uk, start=1):
+            if ch.get("tv_ready"):
+                note = f"TV-Hazır ({ch.get('tv_grade')}) | {(ch.get('audio_codec') or '-').upper()} | {ch.get('resolution_label')} | {(ch.get('throughput_kbps') or 0)/1000:.1f}M | {ch.get('segment_size_mb', 0):.1f}MB"
+            else:
+                note = f"Ayıklanan ({', '.join(ch.get('quality_flags') or [])}) | {(ch.get('audio_codec') or '-').upper()} | {ch.get('resolution_label')} | {ch.get('segment_size_mb', 0):.1f}MB"
+            print(f"{i:>3}  {_truncate(ch['display_name'], 28):<28} {_truncate(ch['category'], 13):<13} {note}")
 
     filtered = [c for c in channels if c["status"] == "online" and not c.get("tv_ready", True) and c.get("is_priority")]
     filtered_extra = [c for c in channels if c["status"] == "online" and not c.get("tv_ready", True) and not c.get("is_priority")]
@@ -1147,11 +1212,13 @@ def publish_static_site(
     tv_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated)
     tv_az_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="AZ")
     tv_ru_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="RU")
+    tv_uk_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="UK")
     tv_all_text = generate_playlist_m3u(channels, mode="direct", scope="all")
 
     atomic_write_text(publish_dir / "tv.m3u", tv_text)
     atomic_write_text(publish_dir / "tv-az.m3u", tv_az_text)
     atomic_write_text(publish_dir / "tv-ru.m3u", tv_ru_text)
+    atomic_write_text(publish_dir / "tv-uk.m3u", tv_uk_text)
     atomic_write_text(publish_dir / "tv-all.m3u", tv_all_text)
 
     status_payload = {
@@ -1161,6 +1228,7 @@ def publish_static_site(
             "tv_m3u": sum(1 for ln in tv_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_az_m3u": sum(1 for ln in tv_az_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_ru_m3u": sum(1 for ln in tv_ru_text.splitlines() if ln.startswith("#EXTINF:")),
+            "tv_uk_m3u": sum(1 for ln in tv_uk_text.splitlines() if ln.startswith("#EXTINF:")),
             "tv_all_m3u": sum(1 for ln in tv_all_text.splitlines() if ln.startswith("#EXTINF:")),
         },
     }
@@ -1172,6 +1240,7 @@ def publish_static_site(
     cc = summary.get("country_counts") or {}
     ru_cc = cc.get("RU") or {}
     az_cc = cc.get("AZ") or {}
+    uk_cc = cc.get("UK") or {}
     counts = status_payload["counts"]
 
     html = f"""<!DOCTYPE html>
@@ -1204,11 +1273,13 @@ def publish_static_site(
       <div class="stat"><b>{summary.get("tv_ready_count", 0)}</b><span>TV-Hazır (A/B)</span></div>
       <div class="stat"><b>{ru_cc.get("tv_ready", 0)}/{ru_cc.get("online", 0)}</b><span>RU TV-Hazır / Aktif</span></div>
       <div class="stat"><b>{az_cc.get("tv_ready", 0)}/{az_cc.get("online", 0)}</b><span>AZ TV-Hazır / Aktif</span></div>
+      <div class="stat"><b>{uk_cc.get("tv_ready", 0)}/{uk_cc.get("online", 0)}</b><span>UK TV-Hazır / Aktif</span></div>
     </div>
     <div class="links">
-      <a class="item" href="tv.m3u">tv.m3u <span>Karma RU + AZ TV-Hazır ({counts["tv_m3u"]} kanal)</span></a>
+      <a class="item" href="tv.m3u">tv.m3u <span>Karma RU + AZ + UK TV-Hazır ({counts["tv_m3u"]} kanal)</span></a>
       <a class="item" href="tv-az.m3u">tv-az.m3u <span>Sadece Azerbaycan TV-Hazır ({counts["tv_az_m3u"]} kanal)</span></a>
       <a class="item" href="tv-ru.m3u">tv-ru.m3u <span>Sadece Rusya TV-Hazır ({counts["tv_ru_m3u"]} kanal)</span></a>
+      <a class="item" href="tv-uk.m3u">tv-uk.m3u <span>Sadece İngiltere TV-Hazır ({counts["tv_uk_m3u"]} kanal)</span></a>
       <a class="item" href="tv-all.m3u">tv-all.m3u <span>Tüm Aktif Kanallar ({counts["tv_all_m3u"]} kanal)</span></a>
     </div>
   </div>

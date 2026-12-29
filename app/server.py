@@ -341,7 +341,7 @@ def create_app(
         request: Request,
         scope: Literal["curated", "all"] = Query("curated"),
         mode: Literal["direct", "redirect", "proxy"] = Query("proxy"),
-        country: Optional[Literal["RU", "AZ", "ru", "az"]] = Query(None),
+        country: Optional[Literal["RU", "AZ", "UK", "ru", "az", "uk"]] = Query(None),
     ):
         cc = country.upper() if country else None
         filename = "playlist-all.m3u" if scope == "all" else "playlist.m3u"
@@ -358,6 +358,10 @@ def create_app(
     @app.api_route("/tv-ru.m3u", methods=["GET", "HEAD", "OPTIONS"])
     async def get_tv_ru_playlist(request: Request):
         return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-ru.m3u", country="RU")
+
+    @app.api_route("/tv-uk.m3u", methods=["GET", "HEAD", "OPTIONS"])
+    async def get_tv_uk_playlist(request: Request):
+        return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-uk.m3u", country="UK")
 
     @app.api_route("/tv-all.m3u", methods=["GET", "HEAD", "OPTIONS"])
     async def get_tv_all_playlist(request: Request):
@@ -630,9 +634,10 @@ def main() -> None:
     if lan_enabled:
         print("UYARI: --lan MODU AÇIK (Yerel ağdaki cihazlar erişebilir)")
         print("Güvenlik: Sadece RFC1918 özel ağ ve loopback IP'lerine izin verilir.")
-        print(f"LG TV (Karma RU + AZ TV-Hazır):  http://{lan_ip}:{args.port}/tv.m3u")
+        print(f"LG TV (Karma RU+AZ+UK TV-Hazır): http://{lan_ip}:{args.port}/tv.m3u")
         print(f"LG TV (Sadece Azerbaycan):       http://{lan_ip}:{args.port}/tv-az.m3u")
         print(f"LG TV (Sadece Rusya):            http://{lan_ip}:{args.port}/tv-ru.m3u")
+        print(f"LG TV (Sadece İngiltere):        http://{lan_ip}:{args.port}/tv-uk.m3u")
         print(f"LG TV (Tüm Aktif Kanallar):      http://{lan_ip}:{args.port}/tv-all.m3u")
     else:
         print("Güvenli Mod: Yalnızca localhost (127.0.0.1) erişimine açık.")

@@ -3,7 +3,36 @@
     "max_concurrency": 12,
     "timeout_seconds": 4.5,
     "include_extra_working_channels": true,
-    "curated_playlist_limit": 250,
+    "curated_playlist_limit": 350,
+    "excluded_groups_by_country": {
+      "UK": [
+        "Religious",
+        "Shop"
+      ]
+    },
+    "excluded_name_patterns_by_country": {
+      "UK": [
+        "^BBC Red Button",
+        "^BBC One .+\\[Geo-blocked\\]",
+        "^BBC Persian",
+        "^BBC News Pashto",
+        "^BBC News Arabic",
+        "^Aaj Tak",
+        "^Aastha",
+        "^Star Bharat",
+        "^Star Vijay",
+        "^StarPlus",
+        "^Utsav ",
+        "^Zee ",
+        "^Anand TV",
+        "^Sangat TV",
+        "^Takbeer TV",
+        "^Ahlulbayt",
+        "^Akaal",
+        "^TBN UK",
+        "^Al Hiwar"
+      ]
+    },
     "excluded_channels": [
       "west-azerbaijan-tv",
       "al-zahra-tv-turkish",
@@ -627,6 +656,334 @@
       "country": "AZ",
       "priority": 120,
       "aliases": ["Aznews TV"]
+    },
+    {
+      "key": "bbc-one",
+      "display_name": "BBC One",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 201,
+      "aliases": ["BBC One", "BBC One HD", "BBC 1"]
+    },
+    {
+      "key": "bbc-two",
+      "display_name": "BBC Two",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 202,
+      "aliases": ["BBC Two", "BBC Two HD", "BBC 2"]
+    },
+    {
+      "key": "bbc-three",
+      "display_name": "BBC Three",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 203,
+      "aliases": ["BBC Three", "BBC Three HD", "BBC 3"]
+    },
+    {
+      "key": "bbc-four",
+      "display_name": "BBC Four",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 204,
+      "aliases": ["BBC Four", "BBC Four HD", "BBC 4"]
+    },
+    {
+      "key": "bbc-news-uk",
+      "display_name": "BBC News",
+      "category": "Haber",
+      "country": "UK",
+      "priority": 205,
+      "aliases": ["BBC News", "BBC News HD", "BBC News UK", "BBC World News"]
+    },
+    {
+      "key": "sky-news",
+      "display_name": "Sky News",
+      "category": "Haber",
+      "country": "UK",
+      "priority": 206,
+      "aliases": ["Sky News", "Sky News HD", "Sky News UK"]
+    },
+    {
+      "key": "gb-news",
+      "display_name": "GB News",
+      "category": "Haber",
+      "country": "UK",
+      "priority": 207,
+      "aliases": ["GB News", "GB News HD"]
+    },
+    {
+      "key": "talk-tv",
+      "display_name": "Talk",
+      "category": "Haber",
+      "country": "UK",
+      "priority": 208,
+      "aliases": ["Talk", "TalkTV", "Talk TV"]
+    },
+    {
+      "key": "itv1",
+      "display_name": "ITV1",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 209,
+      "aliases": ["ITV1", "ITV 1", "ITV", "ITV HD", "ITV1 HD"]
+    },
+    {
+      "key": "itv2",
+      "display_name": "ITV2",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 210,
+      "aliases": ["ITV2", "ITV 2", "ITV2 HD"]
+    },
+    {
+      "key": "itv3",
+      "display_name": "ITV3",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 211,
+      "aliases": ["ITV3", "ITV 3", "ITV3 HD"]
+    },
+    {
+      "key": "itv4",
+      "display_name": "ITV4",
+      "category": "Spor",
+      "country": "UK",
+      "priority": 212,
+      "aliases": ["ITV4", "ITV 4", "ITV4 HD"]
+    },
+    {
+      "key": "channel-4",
+      "display_name": "Channel 4",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 213,
+      "aliases": ["Channel 4", "Channel 4 HD", "C4"]
+    },
+    {
+      "key": "e4",
+      "display_name": "E4",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 214,
+      "aliases": ["E4", "E4 HD"]
+    },
+    {
+      "key": "more4",
+      "display_name": "More4",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 215,
+      "aliases": ["More4", "More 4", "More4 HD"]
+    },
+    {
+      "key": "4seven",
+      "display_name": "4seven",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 216,
+      "aliases": ["4seven", "4Seven"]
+    },
+    {
+      "key": "film4",
+      "display_name": "Film4",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 217,
+      "aliases": ["Film4", "Film 4", "Film4 HD"]
+    },
+    {
+      "key": "channel-5-uk",
+      "display_name": "Channel 5 (UK)",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 218,
+      "aliases": ["Channel 5 UK", "5 (UK)", "5 UK"]
+    },
+    {
+      "key": "5action",
+      "display_name": "5ACTION",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 219,
+      "aliases": ["5ACTION", "5 Action", "5Action"]
+    },
+    {
+      "key": "5star",
+      "display_name": "5STAR",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 220,
+      "aliases": ["5STAR", "5 Star", "5Star"]
+    },
+    {
+      "key": "5usa",
+      "display_name": "5USA",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 221,
+      "aliases": ["5USA", "5 USA"]
+    },
+    {
+      "key": "sky-arts",
+      "display_name": "Sky Arts",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 222,
+      "aliases": ["Sky Arts", "Sky Arts HD"]
+    },
+    {
+      "key": "sky-mix",
+      "display_name": "Sky Mix",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 223,
+      "aliases": ["Sky Mix", "Sky Mix HD"]
+    },
+    {
+      "key": "u-dave",
+      "display_name": "U&Dave",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 224,
+      "aliases": ["U&Dave", "Dave", "Dave HD"]
+    },
+    {
+      "key": "u-drama",
+      "display_name": "U&Drama",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 225,
+      "aliases": ["U&Drama", "Drama"]
+    },
+    {
+      "key": "u-yesterday",
+      "display_name": "U&Yesterday",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 226,
+      "aliases": ["U&Yesterday", "Yesterday"]
+    },
+    {
+      "key": "u-eden",
+      "display_name": "U&Eden",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 227,
+      "aliases": ["U&Eden", "Eden"]
+    },
+    {
+      "key": "top-gear",
+      "display_name": "Top Gear",
+      "category": "Spor",
+      "country": "UK",
+      "priority": 228,
+      "aliases": ["Top Gear", "BBC Top Gear"]
+    },
+    {
+      "key": "graham-norton",
+      "display_name": "The Graham Norton Show",
+      "category": "Genel",
+      "country": "UK",
+      "priority": 229,
+      "aliases": ["The Graham Norton Show", "Graham Norton"]
+    },
+    {
+      "key": "amc-europe",
+      "display_name": "AMC Europe",
+      "category": "Film/Dizi",
+      "country": "UK",
+      "priority": 230,
+      "aliases": ["AMC Europe", "AMC UK"]
+    },
+    {
+      "key": "true-crime-uk",
+      "display_name": "True Crime",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 231,
+      "aliases": ["True Crime", "True Crime UK"]
+    },
+    {
+      "key": "talksport",
+      "display_name": "talkSPORT",
+      "category": "Spor",
+      "country": "UK",
+      "priority": 232,
+      "aliases": ["talkSPORT", "TalkSport", "talkSPORT TV"]
+    },
+    {
+      "key": "red-bull-tv-uk",
+      "display_name": "Red Bull TV",
+      "category": "Spor",
+      "country": "UK",
+      "priority": 233,
+      "aliases": ["Red Bull TV", "Red Bull TV UK"]
+    },
+    {
+      "key": "rugbypass-tv",
+      "display_name": "RugbyPass TV",
+      "category": "Spor",
+      "country": "UK",
+      "priority": 234,
+      "aliases": ["RugbyPass TV", "RugbyPass"]
+    },
+    {
+      "key": "animal-planet-uk",
+      "display_name": "Animal Planet",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 235,
+      "aliases": ["Animal Planet", "Animal Planet UK"]
+    },
+    {
+      "key": "waterbear",
+      "display_name": "WaterBear",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 236,
+      "aliases": ["WaterBear", "WaterBear Network"]
+    },
+    {
+      "key": "wonder-uk",
+      "display_name": "Wonder",
+      "category": "Belgesel",
+      "country": "UK",
+      "priority": 237,
+      "aliases": ["Wonder", "Wonder UK"]
+    },
+    {
+      "key": "trace-uk",
+      "display_name": "Trace UK",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 238,
+      "aliases": ["Trace UK", "TRACE UK"]
+    },
+    {
+      "key": "thats-70s",
+      "display_name": "That's 70s",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 239,
+      "aliases": ["That's 70s", "Thats 70s"]
+    },
+    {
+      "key": "thats-80s",
+      "display_name": "That's 80s",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 240,
+      "aliases": ["That's 80s", "Thats 80s"]
+    },
+    {
+      "key": "qwest-tv-jazz",
+      "display_name": "Qwest TV Jazz & Beyond",
+      "category": "Kültür/Müzik",
+      "country": "UK",
+      "priority": 241,
+      "aliases": ["Qwest TV Jazz & Beyond", "Qwest TV Jazz"]
     }
   ]
 }
