@@ -334,6 +334,7 @@ def _evaluate_modernity(
     throughput_kbps: int,
     final_url: str,
     height: int = 0,
+    country: str = "RU",
 ) -> tuple[bool, str, int, list[str]]:
     """Classify a probed source as modern Smart-TV-ready (Grade A/B) or legacy/slow (Grade C)."""
     flags: list[str] = []
@@ -361,10 +362,15 @@ def _evaluate_modernity(
         required_kbps = int((segment_size_bytes * 8) / max(target_duration, 4) / 1000)
 
     is_raw_ip = _is_raw_ip_host(final_url)
+    is_az_domain = (country or "RU").upper() == "AZ" and not is_raw_ip
+    ttfb_limit = 1800 if is_az_domain else 1500
+    lat_limit = 2500 if is_az_domain else 2000
+    speed_factor = 0.55 if is_az_domain else 1.15
+
     slow = False
-    if segment_ttfb_ms > 1500 or segment_latency_ms > 2000:
+    if segment_ttfb_ms > ttfb_limit or segment_latency_ms > lat_limit:
         slow = True
-    elif throughput_kbps > 0 and required_kbps > 0 and throughput_kbps < int(required_kbps * 1.15):
+    elif throughput_kbps > 0 and required_kbps > 0 and throughput_kbps < int(required_kbps * speed_factor):
         slow = True
     elif is_raw_ip and (0 < throughput_kbps < 2500 or segment_ttfb_ms > 380):
         slow = True
@@ -438,6 +444,7 @@ async def probe_candidate(
     *,
     timeout: float,
     dns_cache: dict[str, tuple[bool, str]],
+    country: str = "RU",
 ) -> dict[str, Any]:
     """Probe one stream URL: playlist -> best/starter variant -> 64 KB segment codec & speed probe."""
     started = time.monotonic()
@@ -495,6 +502,7 @@ async def probe_candidate(
             throughput_kbps=throughput_kbps,
             final_url=final_url or url,
             height=height,
+            country=country,
         )
         return {
             "url": url,
@@ -960,7 +968,13 @@ async def run_scan(
 
         async def _probe_with_sem(ch_idx: int, cand: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             async with sem:
-                res = await probe_candidate(client, cand, timeout=req_timeout, dns_cache=dns_cache)
+                res = await probe_candidate(
+                    client,
+                    cand,
+                    timeout=req_timeout,
+                    dns_cache=dns_cache,
+                    country=channels_to_scan[ch_idx].get("country", "RU"),
+                )
                 return ch_idx, res
 
         tasks = [
