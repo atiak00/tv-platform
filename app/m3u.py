@@ -247,7 +247,7 @@ def _escape_m3u_attr(value: str) -> str:
 
 def select_curated_channels(
     channels: list[dict],
-    max_count: int = 55,
+    max_count: int = 250,
     *,
     country: Optional[str] = None,
 ) -> list[dict]:
@@ -300,12 +300,12 @@ def select_curated_channels(
     if want_country is not None:
         return _pick_country(eligible, max_count)
 
-    # Combined /tv.m3u: keep up to 40 top RU channels + ALL TV-ready AZ channels (within max_count)
-    az_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "AZ"]
+    # Combined /tv.m3u: include ALL TV-ready RU + AZ channels (within max_count), priority channels first
     ru_pool = [c for c in eligible if (c.get("country") or "RU").upper() != "AZ"]
-    az_selected = _pick_country(az_pool, max_count)
-    ru_limit = min(40, max(0, max_count - len(az_selected)))
-    ru_selected = _pick_country(ru_pool, ru_limit)
+    az_pool = [c for c in eligible if (c.get("country") or "RU").upper() == "AZ"]
+    ru_selected = _pick_country(ru_pool, max_count)
+    az_limit = max(0, max_count - len(ru_selected))
+    az_selected = _pick_country(az_pool, az_limit)
     return ru_selected + az_selected
 
 
@@ -315,7 +315,7 @@ def generate_playlist_m3u(
     mode: str = "direct",
     base_url: Optional[str] = None,
     scope: str = "curated",
-    max_curated: int = 55,
+    max_curated: int = 250,
     country: Optional[str] = None,
 ) -> str:
     """Generate a clean #EXTM3U playlist containing working channels.

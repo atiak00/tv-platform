@@ -3,7 +3,15 @@
     "max_concurrency": 12,
     "timeout_seconds": 4.5,
     "include_extra_working_channels": true,
-    "curated_playlist_limit": 55,
+    "curated_playlist_limit": 250,
+    "excluded_channels": [
+      "west-azerbaijan-tv",
+      "al-zahra-tv-turkish",
+      "vilayet-tv"
+    ],
+    "excluded_hosts": [
+      "bl.rutube.ru"
+    ],
     "preferred_categories": [
       "Genel",
       "Haber",
@@ -19,7 +27,20 @@
       "display_name": "Первый канал",
       "category": "Genel",
       "priority": 1,
-      "aliases": ["Первый канал", "Первый канал HD", "Channel One", "Channel One Russia", "Pervyi Kanal", "Pervyj Kanal", "Pervy Kanal", "1TV", "1tv.ru"]
+      "aliases": [
+        "Первый канал",
+        "Первый канал HD",
+        "Первый канал Европа",
+        "Channel One",
+        "Channel One Russia",
+        "Channel One Europa",
+        "Channel One (Russia) Europa",
+        "Pervyi Kanal",
+        "Pervyj Kanal",
+        "Pervy Kanal",
+        "1TV",
+        "1tv.ru"
+      ]
     },
     {
       "key": "rossiya-1",

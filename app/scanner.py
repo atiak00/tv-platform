@@ -167,21 +167,36 @@ def build_alias_index(priority_channels: list[dict[str, Any]]) -> dict[str, dict
     return index
 
 
+def _is_excluded_host(url: str, excluded_hosts: set[str]) -> bool:
+    if not excluded_hosts:
+        return False
+    host = (urlparse(url).hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False
+    return any(host == blocked or host.endswith(f".{blocked}") for blocked in excluded_hosts)
+
+
 def group_entries(
     entries: list[RawM3UEntry],
     priority_channels: list[dict[str, Any]],
     *,
     priority_only: bool = False,
     include_extra: bool = True,
+    excluded_channels: Optional[set[str]] = None,
+    excluded_hosts: Optional[set[str]] = None,
 ) -> list[dict[str, Any]]:
     """Group catalog entries into logical channels with deduplicated candidate URLs."""
     alias_index = build_alias_index(priority_channels)
     grouped: dict[str, dict[str, Any]] = {}
     seen_urls: set[str] = set()
+    excl_ch = {c.strip().lower() for c in (excluded_channels or set()) if c.strip()}
+    excl_hosts = {h.strip().lower().rstrip(".") for h in (excluded_hosts or set()) if h.strip()}
 
     for entry in entries:
         url = entry.url.strip()
         if not url or url in seen_urls:
+            continue
+        if _is_excluded_host(url, excl_hosts):
             continue
 
         tz_offset = extract_timezone_offset(entry.name)
@@ -223,6 +238,9 @@ def group_entries(
                 category = map_group_to_category(entry.group_title)
                 is_priority = False
                 priority_rank = 1000
+
+        if channel_id.lower() in excl_ch:
+            continue
 
         seen_urls.add(url)
         if channel_id not in grouped:
@@ -857,6 +875,8 @@ async def run_scan(
     req_timeout = float(timeout or settings.get("timeout_seconds") or DEFAULT_TIMEOUT_SECONDS)
     req_timeout = max(1.0, min(req_timeout, DEFAULT_TIMEOUT_SECONDS))
     include_extra = bool(settings.get("include_extra_working_channels", True))
+    excluded_channels = set(settings.get("excluded_channels") or [])
+    excluded_hosts = set(settings.get("excluded_hosts") or [])
 
     existing_state = load_json(STATE_PATH, {}) or {}
     existing_favorites = list(existing_state.get("favorites") or [])
@@ -914,6 +934,8 @@ async def run_scan(
             priority_channels,
             priority_only=priority_only,
             include_extra=include_extra,
+            excluded_channels=excluded_channels,
+            excluded_hosts=excluded_hosts,
         )
 
         if channel_id_filter:
@@ -1029,12 +1051,12 @@ def print_scan_report(state: dict[str, Any], *, max_extra_rows: int = 35) -> Non
     )
     print(f"Çözünürlük dağılımı: {res_str} | Tarama süresi: {summary.get('duration_seconds', 0):.2f} sn")
 
-    curated = select_curated_channels(channels, max_count=55)
+    curated = select_curated_channels(channels, max_count=250)
     print(f"\n--- TV-HAZIR MODERN HD ANA LİSTE (/tv.m3u, RU + AZ) ({len(curated)}) ---")
     header = f"{'#':>3}  {'Ülke':<4} {'Kanal':<25} {'Kategori':<13} {'Not':<4} {'Çözünürlük':<10} {'Ses':<6} {'Hız':>7} {'Boyut':>7}  {'TTFB'}"
     print(header)
     print("-" * len(header))
-    for i, ch in enumerate(curated, start=1):
+    for i, ch in enumerate(curated[:50], start=1):
         spd = f"{(ch.get('throughput_kbps') or 0) / 1000:.1f}M" if ch.get("throughput_kbps") else "-"
         sz = f"{ch.get('segment_size_mb', 0):.1f}MB" if ch.get("segment_size_mb") else "-"
         ttfb = f"{ch.get('segment_ttfb_ms', 0)}ms" if ch.get("segment_ttfb_ms") else "-"
@@ -1097,7 +1119,7 @@ def publish_static_site(
     atomic_write_text(publish_dir / ".nojekyll", "")
     tv_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated)
     tv_az_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="AZ")
-    tv_ru_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=40, country="RU")
+    tv_ru_text = generate_playlist_m3u(channels, mode="direct", scope="curated", max_curated=max_curated, country="RU")
     tv_all_text = generate_playlist_m3u(channels, mode="direct", scope="all")
 
     atomic_write_text(publish_dir / "tv.m3u", tv_text)
