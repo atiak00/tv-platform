@@ -1,0 +1,36 @@
+{
+  "sources": [
+    {
+      "id": "iptv-org-ru",
+      "name": "iptv-org Russia (Official Country List)",
+      "country": "RU",
+      "url": "https://iptv-org.github.io/iptv/countries/ru.m3u",
+      "enabled": true,
+      "trusted": true
+    },
+    {
+      "id": "iptv-org-rus-lang",
+      "name": "iptv-org Russian Language (Official Language List)",
+      "country": "RU",
+      "url": "https://iptv-org.github.io/iptv/languages/rus.m3u",
+      "enabled": true,
+      "trusted": true
+    },
+    {
+      "id": "iptv-org-az",
+      "name": "iptv-org Azerbaijan (Official Country List)",
+      "country": "AZ",
+      "url": "https://iptv-org.github.io/iptv/countries/az.m3u",
+      "enabled": true,
+      "trusted": true
+    },
+    {
+      "id": "iptv-org-aze-lang",
+      "name": "iptv-org Azerbaijani Language (Official Language List)",
+      "country": "AZ",
+      "url": "https://iptv-org.github.io/iptv/languages/aze.m3u",
+      "enabled": true,
+      "trusted": true
+    }
+  ]
+}

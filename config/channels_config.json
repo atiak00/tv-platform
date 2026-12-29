@@ -1,0 +1,605 @@
+{
+  "settings": {
+    "max_concurrency": 12,
+    "timeout_seconds": 4.5,
+    "include_extra_working_channels": true,
+    "curated_playlist_limit": 55,
+    "preferred_categories": [
+      "Genel",
+      "Haber",
+      "Spor",
+      "Film/Dizi",
+      "Belgesel",
+      "Kültür/Müzik"
+    ]
+  },
+  "priority_channels": [
+    {
+      "key": "pervyi-kanal",
+      "display_name": "Первый канал",
+      "category": "Genel",
+      "priority": 1,
+      "aliases": ["Первый канал", "Первый канал HD", "Channel One", "Channel One Russia", "Pervyi Kanal", "Pervyj Kanal", "Pervy Kanal", "1TV", "1tv.ru"]
+    },
+    {
+      "key": "rossiya-1",
+      "display_name": "Россия 1",
+      "category": "Genel",
+      "priority": 2,
+      "aliases": ["Россия 1", "Россия-1", "Россия 1 HD", "Rossiya 1", "Rossiya-1", "Russia 1", "Russia-1", "RTR"]
+    },
+    {
+      "key": "ntv",
+      "display_name": "НТВ",
+      "category": "Genel",
+      "priority": 3,
+      "aliases": ["НТВ", "НТВ HD", "НТВ Мир", "NTV", "NTV Mir"]
+    },
+    {
+      "key": "tnt",
+      "display_name": "ТНТ",
+      "category": "Genel",
+      "priority": 4,
+      "aliases": ["ТНТ", "ТНТ HD", "TNT", "TNT International"]
+    },
+    {
+      "key": "sts",
+      "display_name": "СТС",
+      "category": "Genel",
+      "priority": 5,
+      "aliases": ["СТС", "СТС HD", "STS", "CTC", "STS International", "CTC International"]
+    },
+    {
+      "key": "ren-tv",
+      "display_name": "РЕН ТВ",
+      "category": "Genel",
+      "priority": 6,
+      "aliases": ["РЕН ТВ", "РЕН ТВ HD", "РЕН", "REN TV", "Ren-TV", "Ren TV International"]
+    },
+    {
+      "key": "pyatyi-kanal",
+      "display_name": "Пятый канал",
+      "category": "Genel",
+      "priority": 7,
+      "aliases": ["Пятый канал", "5 канал", "5-й канал", "Pyatyi Kanal", "Channel 5", "5TV", "Five"]
+    },
+    {
+      "key": "tv-3",
+      "display_name": "ТВ-3",
+      "category": "Genel",
+      "priority": 8,
+      "aliases": ["ТВ-3", "ТВ 3", "ТВ3", "TV-3", "TV3"]
+    },
+    {
+      "key": "pyatnitsa",
+      "display_name": "Пятница!",
+      "category": "Genel",
+      "priority": 9,
+      "aliases": ["Пятница!", "Пятница", "Пятница HD", "Pyatnitsa", "Friday", "Friday!"]
+    },
+    {
+      "key": "domashniy",
+      "display_name": "Домашний",
+      "category": "Genel",
+      "priority": 10,
+      "aliases": ["Домашний", "Домашний HD", "Domashniy", "Domashny", "Domashniy International"]
+    },
+    {
+      "key": "zvezda",
+      "display_name": "Звезда",
+      "category": "Genel",
+      "priority": 11,
+      "aliases": ["Звезда", "Телеканал Звезда", "Звезда HD", "Zvezda", "Zvezda TV"]
+    },
+    {
+      "key": "mir",
+      "display_name": "Мир",
+      "category": "Genel",
+      "priority": 12,
+      "aliases": ["Мир", "МИР", "Мир HD", "МИР HD", "Mir", "Mir TV"]
+    },
+    {
+      "key": "otr",
+      "display_name": "ОТР",
+      "category": "Genel",
+      "priority": 13,
+      "aliases": ["ОТР", "OTR", "Общественное телевидение России"]
+    },
+    {
+      "key": "tv-tsentr",
+      "display_name": "ТВ Центр",
+      "category": "Genel",
+      "priority": 14,
+      "aliases": ["ТВ Центр", "ТВЦ", "ТВ-Центр", "TV Center", "TV Tsentr", "TVC", "TVCI"]
+    },
+    {
+      "key": "karusel",
+      "display_name": "Карусель",
+      "category": "Genel",
+      "priority": 15,
+      "aliases": ["Карусель", "Karusel", "Carousel", "Karusel International"]
+    },
+    {
+      "key": "subbota",
+      "display_name": "Суббота!",
+      "category": "Genel",
+      "priority": 16,
+      "aliases": ["Суббота!", "Суббота", "Subbota", "Subbota!"]
+    },
+    {
+      "key": "che",
+      "display_name": "Че!",
+      "category": "Genel",
+      "priority": 17,
+      "aliases": ["Че!", "Че", "ЧЕ", "Che", "Che!"]
+    },
+    {
+      "key": "rossiya-24",
+      "display_name": "Россия 24",
+      "category": "Haber",
+      "priority": 18,
+      "aliases": ["Россия 24", "Россия-24", "Rossiya 24", "Rossiya-24", "Russia 24", "Russia-24", "R24"]
+    },
+    {
+      "key": "rbk",
+      "display_name": "РБК",
+      "category": "Haber",
+      "priority": 19,
+      "aliases": ["РБК", "РБК ТВ", "РБК-ТВ", "RBK", "RBC", "RBC TV"]
+    },
+    {
+      "key": "izvestiya",
+      "display_name": "Известия",
+      "category": "Haber",
+      "priority": 20,
+      "aliases": ["Известия", "ИЗВЕСТИЯ", "IZ.RU", "Izvestiya", "Izvestia"]
+    },
+    {
+      "key": "moskva-24",
+      "display_name": "Москва 24",
+      "category": "Haber",
+      "priority": 21,
+      "aliases": ["Москва 24", "Москва-24", "М24", "Moskva 24", "Moscow 24"]
+    },
+    {
+      "key": "mir-24",
+      "display_name": "Мир 24",
+      "category": "Haber",
+      "priority": 22,
+      "aliases": ["Мир 24", "МИР 24", "Мир-24", "Mir 24"]
+    },
+    {
+      "key": "rt",
+      "display_name": "RT",
+      "category": "Haber",
+      "priority": 23,
+      "aliases": ["RT", "RT Russian", "RT на русском", "RT News", "RT Д", "RT Documentary", "RTD"]
+    },
+    {
+      "key": "360",
+      "display_name": "360°",
+      "category": "Haber",
+      "priority": 24,
+      "aliases": ["360°", "360", "360 Подмосковье", "Телеканал 360", "360° Новости", "360 Новости"]
+    },
+    {
+      "key": "match-tv",
+      "display_name": "Матч ТВ",
+      "category": "Spor",
+      "priority": 25,
+      "aliases": ["Матч ТВ", "Матч!", "МАТЧ!", "МАТЧ ТВ", "Match TV", "Match!"]
+    },
+    {
+      "key": "match-strana",
+      "display_name": "Матч! Страна",
+      "category": "Spor",
+      "priority": 26,
+      "aliases": ["Матч! Страна", "Матч Страна", "Match! Strana", "Match Strana"]
+    },
+    {
+      "key": "match-boets",
+      "display_name": "Матч! Боец",
+      "category": "Spor",
+      "priority": 27,
+      "aliases": ["Матч! Боец", "Матч Боец", "Match! Boets", "Match Boets"]
+    },
+    {
+      "key": "khl",
+      "display_name": "КХЛ",
+      "category": "Spor",
+      "priority": 28,
+      "aliases": ["КХЛ", "КХЛ ТВ", "КХЛ HD", "КХЛ Prime", "KHL", "KHL TV", "KHL Prime"]
+    },
+    {
+      "key": "kinopremyera",
+      "display_name": "Кинопремьера",
+      "category": "Film/Dizi",
+      "priority": 29,
+      "aliases": ["Кинопремьера", "Kinopremyera", "Kino Premyera"]
+    },
+    {
+      "key": "kinosemja",
+      "display_name": "Киносемья",
+      "category": "Film/Dizi",
+      "priority": 30,
+      "aliases": ["Киносемья", "Kinosemja", "Kinosemya"]
+    },
+    {
+      "key": "red-hd",
+      "display_name": ".red HD",
+      "category": "Film/Dizi",
+      "priority": 31,
+      "aliases": [".red HD", ".red", "red HD", "Red"]
+    },
+    {
+      "key": "star-family",
+      "display_name": "Star Family",
+      "category": "Film/Dizi",
+      "priority": 32,
+      "aliases": ["Star Family"]
+    },
+    {
+      "key": "smotrim-klassika",
+      "display_name": "Smotrim 100% Klassika",
+      "category": "Film/Dizi",
+      "priority": 33,
+      "aliases": ["Smotrim 100% Klassika", "Смотрим 100% Классика"]
+    },
+    {
+      "key": "smotrim-gorkogo",
+      "display_name": "Smotrim 100% Gorkogo",
+      "category": "Film/Dizi",
+      "priority": 34,
+      "aliases": ["Smotrim 100% Gorkogo"]
+    },
+    {
+      "key": "smotrim-lyubov",
+      "display_name": "Smotrim 100% Lyubov",
+      "category": "Film/Dizi",
+      "priority": 35,
+      "aliases": ["Smotrim 100% Lyubov"]
+    },
+    {
+      "key": "dom-kino",
+      "display_name": "Дом кино",
+      "category": "Film/Dizi",
+      "priority": 36,
+      "aliases": ["Дом кино", "Дом Кино", "Дом кино Премиум", "Dom Kino"]
+    },
+    {
+      "key": "kino-tv",
+      "display_name": "Кино ТВ",
+      "category": "Film/Dizi",
+      "priority": 37,
+      "aliases": ["Кино ТВ", "КиноТВ", "Kino TV", "KinoTV"]
+    },
+    {
+      "key": "zvezda-plus",
+      "display_name": "Звезда Плюс",
+      "category": "Belgesel",
+      "priority": 38,
+      "aliases": ["Звезда Плюс", "Zvezda Plus", "Zvezda Plus HD"]
+    },
+    {
+      "key": "nano-hd",
+      "display_name": "Nano HD",
+      "category": "Belgesel",
+      "priority": 39,
+      "aliases": ["Nano HD", "Nano TV", "Нано ТВ", "Nano"]
+    },
+    {
+      "key": "smotrim-fakty",
+      "display_name": "Smotrim 100% Fakty",
+      "category": "Belgesel",
+      "priority": 40,
+      "aliases": ["Smotrim 100% Fakty", "Смотрим 100% Факты"]
+    },
+    {
+      "key": "unknown-russia",
+      "display_name": "Unknown Russia HD",
+      "category": "Belgesel",
+      "priority": 41,
+      "aliases": ["Unknown Russia HD", "Unknown Russia", "Неизвестная Россия"]
+    },
+    {
+      "key": "moya-planeta",
+      "display_name": "Моя Планета",
+      "category": "Belgesel",
+      "priority": 42,
+      "aliases": ["Моя Планета", "Моя планета", "Moya Planeta"]
+    },
+    {
+      "key": "nauka",
+      "display_name": "Наука",
+      "category": "Belgesel",
+      "priority": 43,
+      "aliases": ["Наука", "Наука 2.0", "Nauka", "Nauka 2.0"]
+    },
+    {
+      "key": "istoriya",
+      "display_name": "История",
+      "category": "Belgesel",
+      "priority": 44,
+      "aliases": ["История", "Istoriya", "History RU"]
+    },
+    {
+      "key": "rossiya-k",
+      "display_name": "Россия К",
+      "category": "Kültür/Müzik",
+      "priority": 45,
+      "aliases": ["Россия К", "Россия-К", "Россия Культура", "Культура", "Rossiya K", "Rossiya-K", "Russia K", "Russia-K", "Kultura"]
+    },
+    {
+      "key": "muz-tv",
+      "display_name": "МУЗ-ТВ",
+      "category": "Kültür/Müzik",
+      "priority": 46,
+      "aliases": ["МУЗ-ТВ", "МУЗ ТВ", "Муз-ТВ", "Муз ТВ", "MUZ-TV", "Muz TV"]
+    },
+    {
+      "key": "bridge-tv",
+      "display_name": "Bridge TV",
+      "category": "Kültür/Müzik",
+      "priority": 47,
+      "aliases": ["Bridge TV", "Bridge", "Bridge TV Classic", "Bridge TV Hits", "Bridge TV Русский Хит"]
+    },
+    {
+      "key": "sportivnyy",
+      "display_name": "Sportivnyy",
+      "category": "Spor",
+      "priority": 48,
+      "aliases": ["Sportivnyy", "Спортивный"]
+    },
+    {
+      "key": "mma-tv",
+      "display_name": "MMA-TV.com",
+      "category": "Spor",
+      "priority": 49,
+      "aliases": ["MMA-TV.com", "MMA-TV", "MMA TV"]
+    },
+    {
+      "key": "smotrim-muzhskoe",
+      "display_name": "Smotrim 100% Muzhskoe",
+      "category": "Film/Dizi",
+      "priority": 50,
+      "aliases": ["Smotrim 100% Muzhskoe"]
+    },
+    {
+      "key": "smotrim-serial",
+      "display_name": "Smotrim 100% Serial",
+      "category": "Film/Dizi",
+      "priority": 51,
+      "aliases": ["Smotrim 100% Serial"]
+    },
+    {
+      "key": "tvoye-tv-yumor",
+      "display_name": "Tvoye TV Yumor",
+      "category": "Film/Dizi",
+      "priority": 52,
+      "aliases": ["Tvoye TV Yumor"]
+    },
+    {
+      "key": "dacha",
+      "display_name": "Dacha",
+      "category": "Genel",
+      "priority": 53,
+      "aliases": ["Dacha", "Дача"]
+    },
+    {
+      "key": "smotrim-talk-show",
+      "display_name": "Smotrim 100% Talk-show",
+      "category": "Genel",
+      "priority": 54,
+      "aliases": ["Smotrim 100% Talk-show"]
+    },
+    {
+      "key": "tv-brics-russian",
+      "display_name": "TV BRICS Russian",
+      "category": "Genel",
+      "priority": 55,
+      "aliases": ["TV BRICS Russian", "TV BRICS"]
+    },
+    {
+      "key": "dw-russian",
+      "display_name": "DW Russian",
+      "category": "Haber",
+      "priority": 56,
+      "aliases": ["DW Russian", "DW на русском"]
+    },
+    {
+      "key": "cgtn-russian",
+      "display_name": "CGTN Russian",
+      "category": "Haber",
+      "priority": 57,
+      "aliases": ["CGTN Russian", "CGTN Русский"]
+    },
+    {
+      "key": "hit-fm",
+      "display_name": "Hit FM",
+      "category": "Kültür/Müzik",
+      "priority": 58,
+      "aliases": ["Hit FM", "Хит FM"]
+    },
+    {
+      "key": "soyuz",
+      "display_name": "Soyuz",
+      "category": "Kültür/Müzik",
+      "priority": 59,
+      "aliases": ["Soyuz", "Союз"]
+    },
+    {
+      "key": "smotrim-detskoe",
+      "display_name": "Smotrim 100% Detskoe",
+      "category": "Çocuk",
+      "priority": 60,
+      "aliases": ["Smotrim 100% Detskoe"]
+    },
+    {
+      "key": "babyfirst",
+      "display_name": "BabyFirst",
+      "category": "Çocuk",
+      "priority": 61,
+      "aliases": ["BabyFirst"]
+    },
+    {
+      "key": "aztv",
+      "display_name": "AzTV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 101,
+      "aliases": ["AzTV", "Az TV", "Azərbaycan Televiziyası"]
+    },
+    {
+      "key": "ictimai-tv",
+      "display_name": "İctimai TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 102,
+      "aliases": ["İctimai TV", "Ictimai TV", "ITV"]
+    },
+    {
+      "key": "xezer-tv",
+      "display_name": "Xəzər TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 103,
+      "aliases": ["Xəzər TV", "Xezer TV", "Khazar TV"]
+    },
+    {
+      "key": "space-tv",
+      "display_name": "Space TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 104,
+      "aliases": ["Space TV"]
+    },
+    {
+      "key": "arb-24",
+      "display_name": "ARB 24",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 105,
+      "aliases": ["ARB 24", "ARB24"]
+    },
+    {
+      "key": "baku-tv",
+      "display_name": "Baku.TV",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 106,
+      "aliases": ["Baku.TV", "Baku TV"]
+    },
+    {
+      "key": "cbc-sport",
+      "display_name": "CBC Sport",
+      "category": "Spor",
+      "country": "AZ",
+      "priority": 107,
+      "aliases": ["CBC Sport"]
+    },
+    {
+      "key": "cbc-az",
+      "display_name": "CBC",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 108,
+      "aliases": ["CBC", "CBC Azerbaijan"]
+    },
+    {
+      "key": "real-tv",
+      "display_name": "Real TV",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 109,
+      "aliases": ["Real TV"]
+    },
+    {
+      "key": "medeniyyet-tv",
+      "display_name": "Mədəniyyət TV",
+      "category": "Kültür/Müzik",
+      "country": "AZ",
+      "priority": 110,
+      "aliases": ["Mədəniyyət TV", "Medeniyyet TV"]
+    },
+    {
+      "key": "kanal-s",
+      "display_name": "Kanal S",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 111,
+      "aliases": ["Kanal S"]
+    },
+    {
+      "key": "anewz-tv",
+      "display_name": "AnewZ TV",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 112,
+      "aliases": ["AnewZ TV", "AnewZ"]
+    },
+    {
+      "key": "dunya-tv",
+      "display_name": "Dünya TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 113,
+      "aliases": ["Dünya TV", "Dunya TV"]
+    },
+    {
+      "key": "kapaz-tv",
+      "display_name": "Kəpəz TV",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 114,
+      "aliases": ["Kəpəz TV", "Kapaz TV"]
+    },
+    {
+      "key": "el-tv",
+      "display_name": "EL TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 115,
+      "aliases": ["EL TV", "ELTV"]
+    },
+    {
+      "key": "show-plus-tv",
+      "display_name": "Show Plus TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 116,
+      "aliases": ["Show Plus TV"]
+    },
+    {
+      "key": "kn-music-tv",
+      "display_name": "KN Music TV",
+      "category": "Kültür/Müzik",
+      "country": "AZ",
+      "priority": 117,
+      "aliases": ["KN Music TV"]
+    },
+    {
+      "key": "ayaz-tv",
+      "display_name": "Ayaz TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 118,
+      "aliases": ["Ayaz TV"]
+    },
+    {
+      "key": "az-star-tv",
+      "display_name": "Az Star TV",
+      "category": "Genel",
+      "country": "AZ",
+      "priority": 119,
+      "aliases": ["Az Star TV"]
+    },
+    {
+      "key": "aznews-tv",
+      "display_name": "Aznews TV",
+      "category": "Haber",
+      "country": "AZ",
+      "priority": 120,
+      "aliases": ["Aznews TV"]
+    }
+  ]
+}

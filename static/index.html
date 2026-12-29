@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV-Platform — Güvenli Yerel IPTV</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>TV-Platform</h1>
+        <span class="subtitle">Yerel &amp; Güvenli IPTV Merkezi</span>
+      </div>
+    </div>
+
+    <div class="stats" id="statsBar">
+      <span class="stat-pill ready" title="Modern TV-Hazır (A/B) kanallar"><i class="dot green"></i><b id="statReady">0</b> TV Hazır</span>
+      <span class="stat-pill online" title="Toplam aktif kanallar"><b id="statOnline">0</b> Aktif</span>
+      <span class="stat-pill geo" title="Bölge engelli kanallar"><i class="dot yellow"></i><b id="statGeo">0</b> Geo-block</span>
+      <span class="stat-pill offline" title="Çevrimdışı kanallar"><i class="dot red"></i><b id="statOffline">0</b> Kapalı</span>
+    </div>
+
+    <div class="topbar-actions">
+      <label class="toggle-chip" title="Arka planda otomatik liste taraması">
+        <input type="checkbox" id="autoRefreshToggle" />
+        <span>Oto Yenile (2 sa)</span>
+      </label>
+      <button id="lgModalBtn" class="btn btn-secondary">LG TV Bağlantısı</button>
+      <button id="refreshBtn" class="btn btn-primary">Listeyi Şimdi Yenile / Kırıkları Onar</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-controls">
+        <input type="search" id="searchInput" placeholder="Kanal ara..." autocomplete="off" />
+
+        <div class="tabs" id="viewTabs">
+          <button class="tab active" data-view="curated">TV Hazır HD</button>
+          <button class="tab" data-view="favorites">Favoriler</button>
+          <button class="tab" data-view="all">Tümü</button>
+        </div>
+
+        <div class="categories" id="countryPills">
+          <button class="cat-pill active" data-country="ALL">Tüm Ülkeler</button>
+          <button class="cat-pill" data-country="RU">Rusya (RU)</button>
+          <button class="cat-pill" data-country="AZ">Azerbaycan (AZ)</button>
+        </div>
+
+        <div class="categories" id="categoryPills"></div>
+
+        <label class="tz-checkbox">
+          <input type="checkbox" id="showTzToggle" />
+          <span>Saat dilimi varyantlarını (+1..+9) göster</span>
+        </label>
+      </div>
+
+      <div class="channel-list" id="channelList">
+        <div class="empty-state">Kanallar yükleniyor...</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span id="lastUpdated">Son tarama: -</span>
+        <span id="lanBadge" class="lan-badge off">Localhost</span>
+      </div>
+    </aside>
+
+    <main class="main-panel">
+      <div class="player-shell">
+        <video id="videoPlayer" controls playsinline></video>
+        <div class="player-overlay" id="playerOverlay">
+          <div class="overlay-card">
+            <h2 id="overlayTitle">Bir kanal seçin</h2>
+            <p id="overlayDesc">Sol panelden aktif (yeşil ışıklı) bir kanala tıklayarak izlemeye başlayabilirsiniz.</p>
+          </div>
+        </div>
+      </div>
+
+      <section class="channel-bar" id="channelBar">
+        <div class="active-info">
+          <div class="active-title-row">
+            <span class="status-dot" id="activeDot"></span>
+            <h2 id="activeName">Kanal Seçilmedi</h2>
+            <span class="res-badge" id="activeRes" hidden></span>
+            <span class="tz-badge" id="activeTz" hidden></span>
+          </div>
+          <div class="active-meta" id="activeMeta">Durum, gecikme ve kaynak bilgisi burada görünür.</div>
+        </div>
+
+        <div class="player-actions">
+          <button id="favBtn" class="btn btn-secondary" disabled>☆ Favori</button>
+          <button id="rescanChannelBtn" class="btn btn-secondary" disabled>Kanalı Yenile</button>
+          <button id="failoverBtn" class="btn btn-warning" disabled>Yedek Kaynağa Geç</button>
+        </div>
+      </section>
+
+      <section class="lg-card" id="lgCard">
+        <div class="lg-card-header">
+          <div>
+            <h3>LG Smart TV Bağlantı Bilgisi (webOS — SS IPTV / IPTV Stream Player)</h3>
+            <p id="lgModeHint">Yerel ağ erişim durumu kontrol ediliyor...</p>
+          </div>
+          <span class="ip-chip" id="lanIpChip">IP: -</span>
+        </div>
+
+        <div class="url-grid">
+          <div class="url-row">
+            <div>
+              <strong>Önerilen — Karma (Rusya + Azerbaycan, TV-Hazır HD)</strong>
+              <code id="urlCuratedRedirect">-</code>
+            </div>
+            <button class="btn btn-small" data-copy-target="urlCuratedRedirect">Kopyala</button>
+          </div>
+
+          <div class="url-row">
+            <div>
+              <strong>Sadece Azerbaycan Kanalları (TV-Hazır)</strong>
+              <code id="urlAz">-</code>
+            </div>
+            <button class="btn btn-small" data-copy-target="urlAz">Kopyala</button>
+          </div>
+
+          <div class="url-row">
+            <div>
+              <strong>Alternatif — Doğrudan Linkler (Bilgisayar kapalıyken de çalışır)</strong>
+              <code id="urlCuratedDirect">-</code>
+            </div>
+            <button class="btn btn-small" data-copy-target="urlCuratedDirect">Kopyala</button>
+          </div>
+
+          <div class="url-row">
+            <div>
+              <strong>Tüm Çalışan Kanallar (Proxy Modu)</strong>
+              <code id="urlAllRedirect">-</code>
+            </div>
+            <button class="btn btn-small" data-copy-target="urlAllRedirect">Kopyala</button>
+          </div>
+        </div>
+
+        <div class="lg-steps">
+          <h4>LG TV'ye Nasıl Eklenir? (IPTV Smarters / SS IPTV)</h4>
+          <ol>
+            <li>Bilgisayar ve LG TV aynı Wi-Fi/ağda olmalı ve sunucu <code>--lan</code> parametresiyle çalışmalıdır.</li>
+            <li><b>IPTV Smarters:</b> <em>Add User</em> → <em>Load Your Playlist or File/URL</em> → Playlist Type: <code>M3U URL</code> → yukarıdaki kısa <code>tv.m3u</code> adresini girin (tüm kanallar Mac'in kapalı proxy'si üzerinden açılır).</li>
+            <li><b>SS IPTV:</b> Ayarlar → İçerik → <em>Harici Oynatma Listeleri</em> → Ekle → <code>tv.m3u</code> adresini kaydedin.</li>
+            <li>İlk bağlantıda macOS güvenlik duvarı sorarsa Python gelen bağlantılarına izin verin.</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/static/vendor/hls.min.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
