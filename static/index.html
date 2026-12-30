@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TV-Platform — Güvenli Yerel IPTV</title>
-  <link rel="stylesheet" href="/static/style.css?v=2" />
+  <link rel="stylesheet" href="/static/style.css?v=3" />
 </head>
 <body>
   <header class="topbar">
@@ -24,12 +24,15 @@
     </div>
 
     <div class="topbar-actions">
-      <label class="toggle-chip" title="Arka planda otomatik liste taraması">
+      <span id="readonlyBadge" class="readonly-badge" hidden>Salt-Okunur (LAN)</span>
+      <label class="toggle-chip admin-only" title="Arka planda otomatik liste taraması" hidden>
         <input type="checkbox" id="autoRefreshToggle" />
         <span>Oto Yenile (2 sa)</span>
       </label>
+      <button id="countriesBtn" class="btn btn-secondary admin-only" hidden>Ülkeler</button>
+      <button id="publishBtn" class="btn btn-secondary admin-only" hidden>GitHub'a Gönder</button>
       <button id="lgModalBtn" class="btn btn-secondary">LG TV Bağlantısı</button>
-      <button id="refreshBtn" class="btn btn-primary">Listeyi Şimdi Yenile / Kırıkları Onar</button>
+      <button id="refreshBtn" class="btn btn-primary admin-only" hidden>Listeyi Şimdi Yenile / Kırıkları Onar</button>
     </div>
   </header>
 
@@ -44,13 +47,7 @@
           <button class="tab" data-view="all">Tümü</button>
         </div>
 
-        <div class="categories" id="countryPills">
-          <button class="cat-pill active" data-country="ALL">Tüm Ülkeler</button>
-          <button class="cat-pill" data-country="RU">Rusya (RU)</button>
-          <button class="cat-pill" data-country="AZ">Azerbaycan (AZ)</button>
-          <button class="cat-pill" data-country="UK">İngiltere (UK)</button>
-          <button class="cat-pill" data-country="US">Amerika (US)</button>
-        </div>
+        <div class="categories" id="countryPills"></div>
 
         <div class="categories" id="categoryPills"></div>
 
@@ -93,84 +90,28 @@
         </div>
 
         <div class="player-actions">
-          <button id="favBtn" class="btn btn-secondary" disabled>☆ Favori</button>
-          <button id="rescanChannelBtn" class="btn btn-secondary" disabled>Kanalı Yenile</button>
-          <button id="failoverBtn" class="btn btn-warning" disabled>Yedek Kaynağa Geç</button>
+          <button id="favBtn" class="btn btn-secondary admin-only" disabled hidden>☆ Favori</button>
+          <button id="rescanChannelBtn" class="btn btn-secondary admin-only" disabled hidden>Kanalı Yenile</button>
+          <button id="failoverBtn" class="btn btn-warning admin-only" disabled hidden>Yedek Kaynağa Geç</button>
         </div>
       </section>
 
       <section class="lg-card" id="lgCard">
         <div class="lg-card-header">
           <div>
-            <h3>LG Smart TV Bağlantı Bilgisi (webOS — SS IPTV / IPTV Stream Player)</h3>
+            <h3>LG Smart TV Bağlantı Bilgisi (webOS — SS IPTV / IPTV Smarters)</h3>
             <p id="lgModeHint">Yerel ağ erişim durumu kontrol ediliyor...</p>
           </div>
           <span class="ip-chip" id="lanIpChip">IP: -</span>
         </div>
 
-        <div class="url-grid">
-          <div class="url-row">
-            <div>
-              <strong>Önerilen — Karma (Rusya + Azerbaycan + İngiltere + Amerika, TV-Hazır HD)</strong>
-              <code id="urlCuratedRedirect">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlCuratedRedirect">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Sadece Rusya Kanalları (TV-Hazır)</strong>
-              <code id="urlRu">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlRu">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Sadece Azerbaycan Kanalları (TV-Hazır)</strong>
-              <code id="urlAz">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlAz">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Sadece İngiltere Kanalları (TV-Hazır)</strong>
-              <code id="urlUk">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlUk">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Sadece Amerika Kanalları (TV-Hazır)</strong>
-              <code id="urlUs">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlUs">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Alternatif — Doğrudan Linkler (Bilgisayar kapalıyken de çalışır)</strong>
-              <code id="urlCuratedDirect">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlCuratedDirect">Kopyala</button>
-          </div>
-
-          <div class="url-row">
-            <div>
-              <strong>Tüm Çalışan Kanallar (Proxy Modu)</strong>
-              <code id="urlAllRedirect">-</code>
-            </div>
-            <button class="btn btn-small" data-copy-target="urlAllRedirect">Kopyala</button>
-          </div>
-        </div>
+        <div class="url-grid" id="lgUrlGrid"></div>
 
         <div class="lg-steps">
           <h4>LG TV'ye Nasıl Eklenir? (IPTV Smarters / SS IPTV)</h4>
           <ol>
             <li>Bilgisayar ve LG TV aynı Wi-Fi/ağda olmalı ve sunucu <code>--lan</code> parametresiyle çalışmalıdır.</li>
-            <li><b>IPTV Smarters:</b> <em>Add User</em> → <em>Load Your Playlist or File/URL</em> → Playlist Type: <code>M3U URL</code> → yukarıdaki kısa <code>tv.m3u</code> adresini girin (tüm kanallar Mac'in kapalı proxy'si üzerinden açılır).</li>
+            <li><b>IPTV Smarters:</b> <em>Add User</em> → <em>Load Your Playlist or File/URL</em> → Playlist Type: <code>M3U URL</code> → yukarıdaki kısa <code>tv.m3u</code> adresini girin.</li>
             <li><b>SS IPTV:</b> Ayarlar → İçerik → <em>Harici Oynatma Listeleri</em> → Ekle → <code>tv.m3u</code> adresini kaydedin.</li>
             <li>İlk bağlantıda macOS güvenlik duvarı sorarsa Python gelen bağlantılarına izin verin.</li>
           </ol>
@@ -179,9 +120,70 @@
     </main>
   </div>
 
+  <!-- Ülke Yönetimi Modalı (Yalnızca 127.0.0.1 oturumunda erişilebilir) -->
+  <div class="modal-backdrop" id="countriesModal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="countriesModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 id="countriesModalTitle">Ülke Yönetimi (Resmi iptv-org)</h2>
+          <p class="modal-sub">Yalnızca <code>https://iptv-org.github.io/iptv/countries/{cc}.m3u</code> listeleri kabul edilir. Değişiklikler <code>config/countries.json</code> dosyasına yazılır.</p>
+        </div>
+        <div class="modal-header-actions">
+          <button id="modalPublishBtn" class="btn btn-primary">GitHub'a Gönder &amp; TV Listesini Güncelle</button>
+          <button id="closeCountriesModal" class="btn btn-secondary">Kapat</button>
+        </div>
+      </div>
+
+      <div id="publishStatusBox" class="publish-status" hidden></div>
+
+      <div class="modal-section">
+        <h3>Yeni Ülke Ekle</h3>
+        <div class="add-country-grid">
+          <label>
+            <span>Hazır Ülke Seç</span>
+            <select id="addCountrySelect"></select>
+          </label>
+          <label>
+            <span>ISO-2 Kodu</span>
+            <input type="text" id="addCountryCode" maxlength="2" placeholder="de" />
+          </label>
+          <label>
+            <span>Grup Adı (TV'de)</span>
+            <input type="text" id="addCountryLabel" placeholder="Almanya" />
+          </label>
+          <label>
+            <span>TV Limit</span>
+            <input type="number" id="addCountryTvLimit" min="0" max="250" value="30" />
+          </label>
+          <label>
+            <span>Tarama Modu</span>
+            <select id="addCountryScanMode">
+              <option value="smart_cap" selected>smart_cap</option>
+              <option value="all">all</option>
+            </select>
+          </label>
+          <label>
+            <span>Aday Kotası</span>
+            <input type="number" id="addCountryMaxCand" min="0" max="600" value="150" />
+          </label>
+        </div>
+        <div class="add-country-actions">
+          <button id="previewCountryBtn" class="btn btn-secondary">Ön İzle / Test Et</button>
+          <button id="saveCountryBtn" class="btn btn-primary">Kaydet &amp; Ekle</button>
+        </div>
+        <div id="previewBox" class="preview-box" hidden></div>
+      </div>
+
+      <div class="modal-section">
+        <h3>Kayıtlı Ülkeler</h3>
+        <div id="countriesTable" class="countries-table"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" hidden></div>
 
   <script src="/static/vendor/hls.min.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

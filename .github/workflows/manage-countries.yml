@@ -1,0 +1,91 @@
+name: Manage Countries (Add / Update / Remove)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "İşlem türü"
+        required: true
+        type: choice
+        options:
+          - add
+          - update
+          - enable
+          - disable
+          - remove
+      country_code:
+        description: "2 harfli ISO ülke kodu (ör. de, fr, tr — gb otomatik uk olur)"
+        required: true
+        type: string
+      label:
+        description: "İsteğe bağlı Türkçe grup adı (ör. Almanya)"
+        required: false
+        type: string
+      tv_limit:
+        description: "Karma tv.m3u için ülke kanal limiti (ör. 30)"
+        required: false
+        type: string
+      scan_mode:
+        description: "Tarama modu"
+        required: false
+        type: choice
+        options:
+          - ""
+          - smart_cap
+          - all
+      max_scan_candidates:
+        description: "smart_cap için aday kotası (ör. 150)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: "manage-countries"
+  cancel-in-progress: false
+
+jobs:
+  update-config:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependency (httpx)
+        run: pip install "httpx>=0.27.0,<1.0.0"
+
+      - name: Apply country change safely via env vars (no shell interpolation)
+        env:
+          TV_ACTION: ${{ github.event.inputs.action }}
+          TV_COUNTRY_CODE: ${{ github.event.inputs.country_code }}
+          TV_LABEL: ${{ github.event.inputs.label }}
+          TV_TV_LIMIT: ${{ github.event.inputs.tv_limit }}
+          TV_SCAN_MODE: ${{ github.event.inputs.scan_mode }}
+          TV_MAX_CANDIDATES: ${{ github.event.inputs.max_scan_candidates }}
+        run: python -m app.tvctl apply-env
+
+      - name: Commit and push only config/countries.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- config/countries.json
+          if git diff --cached --quiet; then
+            echo "config/countries.json değişmedi; commit atlanıyor."
+          else
+            git commit -m "chore(countries): update via workflow_dispatch"
+            git push origin main
+          fi
+
+      - name: Trigger playlist rebuild (update-playlists.yml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-playlists.yml --ref main

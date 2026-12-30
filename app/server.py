@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hmac
 import json
 import os
+import re
+import secrets
 import socket
 import subprocess
 import time
@@ -22,6 +25,15 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from app.countries import (
+    KNOWN_COUNTRIES,
+    add_country_record,
+    load_countries,
+    normalize_country_code,
+    remove_country_record,
+    update_country_record,
+    verify_country_source,
+)
 from app.m3u import generate_playlist_m3u, select_curated_channels
 from app.proxy import (
     CORS_HEADERS,
@@ -30,6 +42,7 @@ from app.proxy import (
     proxy_channel_manifest,
     strip_asset_ext,
 )
+from app.publish import publish_config_changes
 from app.scanner import (
     CHANNELS_CONFIG_PATH,
     PLAYLIST_ALL_PATH,
@@ -39,9 +52,12 @@ from app.scanner import (
     USER_AGENT,
     atomic_write_text,
     load_json,
+    preview_country,
     run_scan,
 )
 from app.security import is_local_network_ip
+
+COUNTRY_ROUTE_CODE_RE = re.compile(r"^[a-z]{2}$")
 
 STATIC_DIR = ROOT_DIR / "static"
 DEFAULT_PORT = 8088
@@ -108,7 +124,9 @@ class ServerState:
         self.auto_refresh_interval_minutes = max(15, min(1440, auto_refresh_interval_minutes))
         self.last_refresh_monotonic = time.monotonic()
         self.scan_lock = asyncio.Lock()
+        self.publish_lock = asyncio.Lock()
         self.scan_in_progress = False
+        self.csrf_token: str = secrets.token_urlsafe(32)
         self.proxy_store = ProxyTokenStore()
         self.http_client: Optional[httpx.AsyncClient] = None
         self.request_logs: deque[dict[str, Any]] = deque(maxlen=60)
@@ -199,6 +217,80 @@ class RefreshRequest(BaseModel):
 class SettingsUpdate(BaseModel):
     auto_refresh_enabled: Optional[bool] = None
     auto_refresh_interval_minutes: Optional[int] = Field(default=None, ge=15, le=1440)
+
+
+class CountryPreviewRequest(BaseModel):
+    code: str
+    label: Optional[str] = None
+    scan_mode: Literal["all", "smart_cap"] = "smart_cap"
+    max_scan_candidates: int = Field(default=150, ge=0, le=600)
+    exclude_groups: Optional[list[str]] = None
+    sample_probe_limit: int = Field(default=20, ge=0, le=30)
+
+
+class CountryAddRequest(BaseModel):
+    code: str
+    label: Optional[str] = None
+    enabled: bool = True
+    scan_mode: Literal["all", "smart_cap"] = "smart_cap"
+    max_scan_candidates: int = Field(default=150, ge=0, le=600)
+    tv_limit: int = Field(default=30, ge=0, le=250)
+    color: str = "teal"
+    exclude_groups: Optional[list[str]] = None
+    exclude_channels: Optional[list[str]] = None
+    exclude_name_patterns: Optional[list[str]] = None
+    pinned_channels: Optional[list[str]] = None
+
+
+class CountryUpdateRequest(BaseModel):
+    label: Optional[str] = None
+    enabled: Optional[bool] = None
+    order: Optional[int] = Field(default=None, ge=1, le=999)
+    color: Optional[str] = None
+    scan_mode: Optional[Literal["all", "smart_cap"]] = None
+    max_scan_candidates: Optional[int] = Field(default=None, ge=0, le=600)
+    tv_limit: Optional[int] = Field(default=None, ge=0, le=250)
+    exclude_groups: Optional[list[str]] = None
+    exclude_channels: Optional[list[str]] = None
+    exclude_name_patterns: Optional[list[str]] = None
+    pinned_channels: Optional[list[str]] = None
+
+
+class PublishRequest(BaseModel):
+    trigger_workflow: bool = True
+    commit_message: Optional[str] = None
+
+
+def _enforce_admin_access(request: Request, state: ServerState, *, require_csrf: bool) -> None:
+    """Enforce localhost IP + strict Host + (for mutations) strict Origin + CSRF token."""
+    client_host = request.client.host if request.client else ""
+    if client_host == "testclient":
+        client_host = "127.0.0.1"
+    if client_host not in ("127.0.0.1", "::1"):
+        raise HTTPException(status_code=403, detail="Forbidden: admin access is localhost-only")
+
+    allowed_hosts = {
+        f"127.0.0.1:{state.port}",
+        f"localhost:{state.port}",
+        f"[::1]:{state.port}",
+    }
+    host_header = (request.headers.get("host") or "").strip().lower()
+    if host_header not in allowed_hosts:
+        raise HTTPException(status_code=403, detail="Forbidden: invalid Host header")
+
+    if require_csrf:
+        allowed_origins = {
+            f"http://127.0.0.1:{state.port}",
+            f"http://localhost:{state.port}",
+            f"http://[::1]:{state.port}",
+        }
+        origin_header = (request.headers.get("origin") or "").strip().lower()
+        if not origin_header or origin_header not in allowed_origins:
+            raise HTTPException(status_code=403, detail="Forbidden: invalid or missing Origin header")
+
+        token_header = (request.headers.get("x-tv-csrf-token") or "").strip()
+        if not token_header or not hmac.compare_digest(token_header, state.csrf_token):
+            raise HTTPException(status_code=403, detail="Forbidden: invalid or missing CSRF token")
 
 
 def create_app(
@@ -341,31 +433,21 @@ def create_app(
         request: Request,
         scope: Literal["curated", "all"] = Query("curated"),
         mode: Literal["direct", "redirect", "proxy"] = Query("proxy"),
-        country: Optional[Literal["RU", "AZ", "UK", "US", "ru", "az", "uk", "us"]] = Query(None),
+        country: Optional[str] = Query(None),
     ):
-        cc = country.upper() if country else None
+        cc = None
+        if country:
+            try:
+                cc, _ = normalize_country_code(country)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
         filename = "playlist-all.m3u" if scope == "all" else "playlist.m3u"
         return _build_playlist_response(request, scope=scope, mode=mode, filename=filename, country=cc)
 
+    # Fixed playlist routes MUST be declared before the dynamic /tv-{country_code}.m3u route
     @app.api_route("/tv.m3u", methods=["GET", "HEAD", "OPTIONS"])
     async def get_tv_playlist(request: Request):
         return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv.m3u")
-
-    @app.api_route("/tv-az.m3u", methods=["GET", "HEAD", "OPTIONS"])
-    async def get_tv_az_playlist(request: Request):
-        return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-az.m3u", country="AZ")
-
-    @app.api_route("/tv-ru.m3u", methods=["GET", "HEAD", "OPTIONS"])
-    async def get_tv_ru_playlist(request: Request):
-        return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-ru.m3u", country="RU")
-
-    @app.api_route("/tv-uk.m3u", methods=["GET", "HEAD", "OPTIONS"])
-    async def get_tv_uk_playlist(request: Request):
-        return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-uk.m3u", country="UK")
-
-    @app.api_route("/tv-us.m3u", methods=["GET", "HEAD", "OPTIONS"])
-    async def get_tv_us_playlist(request: Request):
-        return _build_playlist_response(request, scope="curated", mode="proxy", filename="tv-us.m3u", country="US")
 
     @app.api_route("/tv-all.m3u", methods=["GET", "HEAD", "OPTIONS"])
     async def get_tv_all_playlist(request: Request):
@@ -387,6 +469,22 @@ def create_app(
     async def get_tv_proxy_all_playlist(request: Request):
         return _build_playlist_response(request, scope="all", mode="proxy", filename="tv-all.m3u")
 
+    @app.api_route("/tv-{country_code}.m3u", methods=["GET", "HEAD", "OPTIONS"])
+    async def get_tv_country_playlist(request: Request, country_code: str):
+        if not COUNTRY_ROUTE_CODE_RE.fullmatch(country_code):
+            raise HTTPException(status_code=404, detail="Invalid country playlist route")
+        norm_code, _ = normalize_country_code(country_code)
+        registered = {c["code"].upper() for c in load_countries()}
+        if norm_code not in registered:
+            raise HTTPException(status_code=404, detail=f"Country not configured: {norm_code}")
+        return _build_playlist_response(
+            request,
+            scope="curated",
+            mode="proxy",
+            filename=f"tv-{norm_code.lower()}.m3u",
+            country=norm_code,
+        )
+
     @app.api_route("/go/{channel_id}.m3u8", methods=["GET", "HEAD", "OPTIONS"])
     async def redirect_channel_stream(request: Request, channel_id: str):
         if request.method == "OPTIONS":
@@ -403,10 +501,14 @@ def create_app(
     @app.get("/api/channels")
     async def list_channels():
         channels = state.data.get("channels") or []
-        curated = select_curated_channels(channels, max_count=get_curated_limit())
+        countries_cfg = load_countries()
+        curated = select_curated_channels(channels, max_count=get_curated_limit(), countries_cfg=countries_cfg)
+        summary = state.data.get("summary") or {}
         return {
             "updated_at": state.data.get("updated_at"),
-            "summary": state.data.get("summary") or {},
+            "summary": summary,
+            "country_health": summary.get("country_health") or {},
+            "countries": countries_cfg,
             "sources": state.data.get("sources") or [],
             "scan_in_progress": state.scan_in_progress,
             "lan_mode": state.lan_mode,
@@ -421,8 +523,149 @@ def create_app(
             "channels": channels,
         }
 
+    @app.get("/api/admin/session")
+    async def admin_session(request: Request):
+        _enforce_admin_access(request, state, require_csrf=False)
+        return JSONResponse(
+            content={
+                "csrf_token": state.csrf_token,
+                "lan_mode": state.lan_mode,
+                "port": state.port,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.get("/api/countries")
+    async def list_countries_admin(request: Request):
+        _enforce_admin_access(request, state, require_csrf=False)
+        return JSONResponse(
+            content={
+                "countries": load_countries(),
+                "known_countries": KNOWN_COUNTRIES,
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/countries/preview")
+    async def preview_country_endpoint(request: Request, payload: CountryPreviewRequest):
+        _enforce_admin_access(request, state, require_csrf=True)
+        try:
+            result = await preview_country(
+                payload.code,
+                label=payload.label,
+                scan_mode=payload.scan_mode,
+                max_scan_candidates=payload.max_scan_candidates,
+                exclude_groups=payload.exclude_groups,
+                sample_probe_limit=payload.sample_probe_limit,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        status_code = 200 if result.get("ok") else 400
+        return JSONResponse(status_code=status_code, content=result, headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/countries")
+    async def add_country_endpoint(request: Request, payload: CountryAddRequest):
+        _enforce_admin_access(request, state, require_csrf=True)
+        try:
+            norm_code, norm_warning = normalize_country_code(payload.code)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        if state.http_client is None:
+            raise HTTPException(status_code=503, detail="HTTP client not initialized")
+        verify = await verify_country_source(state.http_client, norm_code, timeout=8.0)
+        if not verify["ok"]:
+            return JSONResponse(
+                status_code=400,
+                content={
+                    "ok": False,
+                    "code": norm_code,
+                    "warning": norm_warning,
+                    "error": verify["error"],
+                    "status_code": verify["status_code"],
+                    "detail": f"iptv-org listesi doğrulanamadı ({verify['url']} -> {verify['error']}).",
+                },
+                headers={"Cache-Control": "no-store"},
+            )
+
+        try:
+            rec, add_warning = add_country_record(
+                norm_code,
+                label=payload.label,
+                enabled=payload.enabled,
+                scan_mode=payload.scan_mode,
+                max_scan_candidates=payload.max_scan_candidates,
+                tv_limit=payload.tv_limit,
+                color=payload.color,
+                exclude_groups=payload.exclude_groups,
+                exclude_channels=payload.exclude_channels,
+                exclude_name_patterns=payload.exclude_name_patterns,
+                pinned_channels=payload.pinned_channels,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+        return JSONResponse(
+            status_code=201,
+            content={
+                "ok": True,
+                "country": rec,
+                "warning": norm_warning or add_warning,
+                "entries_count": verify["entries_count"],
+                "countries": load_countries(),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.patch("/api/countries/{code}")
+    async def update_country_endpoint(request: Request, code: str, payload: CountryUpdateRequest):
+        _enforce_admin_access(request, state, require_csrf=True)
+        try:
+            rec, warning = update_country_record(code, payload.model_dump(exclude_none=True))
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return JSONResponse(
+            content={"ok": True, "country": rec, "warning": warning, "countries": load_countries()},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.delete("/api/countries/{code}")
+    async def delete_country_endpoint(request: Request, code: str):
+        _enforce_admin_access(request, state, require_csrf=True)
+        try:
+            removed, warning = remove_country_record(code)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return JSONResponse(
+            content={"ok": True, "removed": removed, "warning": warning, "countries": load_countries()},
+            headers={"Cache-Control": "no-store"},
+        )
+
+    @app.post("/api/publish")
+    async def publish_endpoint(request: Request, payload: Optional[PublishRequest] = None):
+        _enforce_admin_access(request, state, require_csrf=True)
+        if state.publish_lock.locked():
+            return JSONResponse(
+                status_code=409,
+                content={"ok": False, "detail": "Yayınlama işlemi zaten devam ediyor."},
+                headers={"Cache-Control": "no-store"},
+            )
+        async with state.publish_lock:
+            result = await asyncio.to_thread(
+                publish_config_changes,
+                trigger_workflow=payload.trigger_workflow if payload else True,
+                commit_message=payload.commit_message if payload else None,
+            )
+        status_code = 200 if result.get("ok") else 409
+        return JSONResponse(status_code=status_code, content=result, headers={"Cache-Control": "no-store"})
+
     @app.post("/api/refresh")
-    async def refresh_channels(payload: Optional[RefreshRequest] = None):
+    async def refresh_channels(request: Request, payload: Optional[RefreshRequest] = None):
+        _enforce_admin_access(request, state, require_csrf=True)
         if state.scan_in_progress:
             return JSONResponse(
                 status_code=409,
@@ -438,7 +681,8 @@ def create_app(
         }
 
     @app.post("/api/channel/{channel_id}/failover")
-    async def failover_channel(channel_id: str):
+    async def failover_channel(request: Request, channel_id: str):
+        _enforce_admin_access(request, state, require_csrf=True)
         ch = state.get_channel(channel_id)
         if ch is None:
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -491,7 +735,8 @@ def create_app(
         }
 
     @app.post("/api/channel/{channel_id}/favorite")
-    async def toggle_favorite(channel_id: str):
+    async def toggle_favorite(request: Request, channel_id: str):
+        _enforce_admin_access(request, state, require_csrf=True)
         ch = state.get_channel(channel_id)
         if ch is None:
             raise HTTPException(status_code=404, detail="Channel not found")
@@ -517,7 +762,8 @@ def create_app(
         }
 
     @app.post("/api/settings")
-    async def update_settings(payload: SettingsUpdate):
+    async def update_settings(request: Request, payload: SettingsUpdate):
+        _enforce_admin_access(request, state, require_csrf=True)
         if payload.auto_refresh_enabled is not None:
             state.auto_refresh_enabled = payload.auto_refresh_enabled
         if payload.auto_refresh_interval_minutes is not None:
@@ -636,13 +882,14 @@ def main() -> None:
     print("\n" + "=" * 68)
     print(f"TV-Platform başlatılıyor -> http://127.0.0.1:{args.port}")
     if lan_enabled:
+        enabled_countries = [c for c in load_countries() if c.get("enabled", True)]
+        codes_banner = "+".join(c["code"] for c in enabled_countries) or "RU"
         print("UYARI: --lan MODU AÇIK (Yerel ağdaki cihazlar erişebilir)")
-        print("Güvenlik: Sadece RFC1918 özel ağ ve loopback IP'lerine izin verilir.")
-        print(f"LG TV (Karma RU+AZ+UK+US):       http://{lan_ip}:{args.port}/tv.m3u")
-        print(f"LG TV (Sadece Rusya):            http://{lan_ip}:{args.port}/tv-ru.m3u")
-        print(f"LG TV (Sadece Azerbaycan):       http://{lan_ip}:{args.port}/tv-az.m3u")
-        print(f"LG TV (Sadece İngiltere):        http://{lan_ip}:{args.port}/tv-uk.m3u")
-        print(f"LG TV (Sadece Amerika):          http://{lan_ip}:{args.port}/tv-us.m3u")
+        print("Güvenlik: İzleme yalnızca RFC1918/loopback IP'lere; yönetim yalnızca 127.0.0.1 + CSRF'e açıktır.")
+        print(f"LG TV (Karma {codes_banner}):".ljust(33) + f"http://{lan_ip}:{args.port}/tv.m3u")
+        for rec in enabled_countries:
+            cc_low = rec["code"].lower()
+            print(f"LG TV (Sadece {rec['label']}):".ljust(33) + f"http://{lan_ip}:{args.port}/tv-{cc_low}.m3u")
         print(f"LG TV (Tüm Aktif Kanallar):      http://{lan_ip}:{args.port}/tv-all.m3u")
     else:
         print("Güvenli Mod: Yalnızca localhost (127.0.0.1) erişimine açık.")

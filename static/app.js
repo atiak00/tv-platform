@@ -3,6 +3,9 @@
 
   const state = {
     channels: [],
+    countries: [],
+    knownCountries: {},
+    countryHealth: {},
     curatedIds: new Set(),
     favorites: new Set(),
     summary: {},
@@ -16,6 +19,9 @@
     category: "Tümü",
     search: "",
     showTz: false,
+    csrfToken: "",
+    isAdmin: false,
+    publishInProgress: false,
     hls: null,
   };
 
@@ -24,7 +30,10 @@
     statOnline: document.getElementById("statOnline"),
     statGeo: document.getElementById("statGeo"),
     statOffline: document.getElementById("statOffline"),
+    readonlyBadge: document.getElementById("readonlyBadge"),
     autoRefreshToggle: document.getElementById("autoRefreshToggle"),
+    countriesBtn: document.getElementById("countriesBtn"),
+    publishBtn: document.getElementById("publishBtn"),
     refreshBtn: document.getElementById("refreshBtn"),
     lgModalBtn: document.getElementById("lgModalBtn"),
     searchInput: document.getElementById("searchInput"),
@@ -50,19 +59,27 @@
     lgCard: document.getElementById("lgCard"),
     lgModeHint: document.getElementById("lgModeHint"),
     lanIpChip: document.getElementById("lanIpChip"),
-    urlCuratedRedirect: document.getElementById("urlCuratedRedirect"),
-    urlRu: document.getElementById("urlRu"),
-    urlAz: document.getElementById("urlAz"),
-    urlUk: document.getElementById("urlUk"),
-    urlUs: document.getElementById("urlUs"),
-    urlCuratedDirect: document.getElementById("urlCuratedDirect"),
-    urlAllRedirect: document.getElementById("urlAllRedirect"),
+    lgUrlGrid: document.getElementById("lgUrlGrid"),
+    countriesModal: document.getElementById("countriesModal"),
+    closeCountriesModal: document.getElementById("closeCountriesModal"),
+    modalPublishBtn: document.getElementById("modalPublishBtn"),
+    publishStatusBox: document.getElementById("publishStatusBox"),
+    addCountrySelect: document.getElementById("addCountrySelect"),
+    addCountryCode: document.getElementById("addCountryCode"),
+    addCountryLabel: document.getElementById("addCountryLabel"),
+    addCountryTvLimit: document.getElementById("addCountryTvLimit"),
+    addCountryScanMode: document.getElementById("addCountryScanMode"),
+    addCountryMaxCand: document.getElementById("addCountryMaxCand"),
+    previewCountryBtn: document.getElementById("previewCountryBtn"),
+    saveCountryBtn: document.getElementById("saveCountryBtn"),
+    previewBox: document.getElementById("previewBox"),
+    countriesTable: document.getElementById("countriesTable"),
     toast: document.getElementById("toast"),
   };
 
   let toastTimer = null;
 
-  function showToast(msg, duration = 2800) {
+  function showToast(msg, duration = 3000) {
     els.toast.textContent = msg;
     els.toast.hidden = false;
     clearTimeout(toastTimer);
@@ -90,6 +107,11 @@
     return state.channels.find((c) => c.id === id) || null;
   }
 
+  function getCountryCfg(code) {
+    const cc = String(code || "RU").toUpperCase();
+    return state.countries.find((c) => String(c.code || "").toUpperCase() === cc) || null;
+  }
+
   function statusText(status) {
     if (status === "online") return "Aktif";
     if (status === "geo_blocked") return "Geo-block";
@@ -107,12 +129,47 @@
     return label === "1080p" || label === "720p" || label === "4K";
   }
 
+  function adminHeaders(extra = {}) {
+    const h = { ...extra };
+    if (state.csrfToken) h["X-TV-CSRF-Token"] = state.csrfToken;
+    return h;
+  }
+
+  function applyAdminVisibility() {
+    document.querySelectorAll(".admin-only").forEach((el) => {
+      el.hidden = !state.isAdmin;
+    });
+    if (els.readonlyBadge) {
+      els.readonlyBadge.hidden = state.isAdmin || !state.lanMode;
+    }
+  }
+
+  async function fetchAdminSession() {
+    try {
+      const resp = await fetch("/api/admin/session", { cache: "no-store" });
+      if (resp.ok) {
+        const data = await resp.json();
+        state.csrfToken = data.csrf_token || "";
+        state.isAdmin = Boolean(state.csrfToken);
+      } else {
+        state.csrfToken = "";
+        state.isAdmin = false;
+      }
+    } catch (_err) {
+      state.csrfToken = "";
+      state.isAdmin = false;
+    }
+    applyAdminVisibility();
+  }
+
   async function fetchChannels() {
     const resp = await fetch("/api/channels", { cache: "no-store" });
     if (!resp.ok) throw new Error("Kanal listesi alınamadı");
     const data = await resp.json();
 
     state.channels = data.channels || [];
+    state.countries = data.countries || [];
+    state.countryHealth = data.country_health || {};
     state.curatedIds = new Set(data.curated_ids || []);
     state.favorites = new Set(data.favorites || []);
     state.summary = data.summary || {};
@@ -121,8 +178,17 @@
     state.port = data.port || 8088;
     state.updatedAt = data.updated_at;
 
-    els.autoRefreshToggle.checked = Boolean(data.settings && data.settings.auto_refresh_enabled);
+    if (els.autoRefreshToggle) {
+      els.autoRefreshToggle.checked = Boolean(data.settings && data.settings.auto_refresh_enabled);
+    }
+
+    if (state.country !== "ALL" && !state.countries.some((c) => c.code === state.country && c.enabled)) {
+      state.country = "ALL";
+    }
+
+    applyAdminVisibility();
     renderTopStats();
+    renderCountryPills();
     renderLgInfo();
     renderCategories();
     renderChannelList();
@@ -160,20 +226,73 @@
     }
   }
 
+  function renderCountryPills() {
+    if (!els.countryPills) return;
+    const enabled = state.countries.filter((c) => c.enabled !== false);
+    const items = [{ code: "ALL", label: "Tüm Ülkeler" }].concat(
+      enabled.map((c) => ({ code: c.code, label: `${c.label} (${c.code})` }))
+    );
+
+    els.countryPills.innerHTML = "";
+    for (const item of items) {
+      const btn = document.createElement("button");
+      btn.className = `cat-pill${state.country === item.code ? " active" : ""}`;
+      btn.dataset.country = item.code;
+      const health = item.code !== "ALL" ? state.countryHealth[item.code] : null;
+      const warnDot = health && health.status !== "ok" ? `<span class="pill-warn-dot" title="${escapeHtml(health.warning || "Düşük kanal sayısı")}"></span>` : "";
+      btn.innerHTML = `${escapeHtml(item.label)}${warnDot}`;
+      btn.addEventListener("click", () => {
+        state.country = item.code;
+        renderCountryPills();
+        renderChannelList();
+      });
+      els.countryPills.appendChild(btn);
+    }
+  }
+
   function renderLgInfo() {
     const base = `http://${state.lanIp}:${state.port}`;
     els.lanIpChip.textContent = `IP: ${state.lanIp}:${state.port}`;
-    els.urlCuratedRedirect.textContent = `${base}/tv.m3u`;
-    if (els.urlRu) els.urlRu.textContent = `${base}/tv-ru.m3u`;
-    if (els.urlAz) els.urlAz.textContent = `${base}/tv-az.m3u`;
-    if (els.urlUk) els.urlUk.textContent = `${base}/tv-uk.m3u`;
-    if (els.urlUs) els.urlUs.textContent = `${base}/tv-us.m3u`;
-    els.urlCuratedDirect.textContent = `${base}/tv-direct.m3u`;
-    els.urlAllRedirect.textContent = `${base}/tv-all.m3u`;
+
+    const enabled = state.countries.filter((c) => c.enabled !== false);
+    const codeList = enabled.map((c) => c.label).join(" + ") || "Aktif Ülkeler";
+    const rows = [
+      { title: `Önerilen — Karma (${codeList}, TV-Hazır HD)`, url: `${base}/tv.m3u` },
+    ];
+    for (const c of enabled) {
+      const ccLow = String(c.code || "").toLowerCase();
+      rows.push({ title: `Sadece ${c.label} Kanalları (TV-Hazır)`, url: `${base}/tv-${ccLow}.m3u` });
+    }
+    rows.push(
+      { title: "Alternatif — Doğrudan Linkler", url: `${base}/tv-direct.m3u` },
+      { title: "Tüm Çalışan Kanallar (Proxy Modu)", url: `${base}/tv-all.m3u` }
+    );
+
+    els.lgUrlGrid.innerHTML = "";
+    for (const row of rows) {
+      const div = document.createElement("div");
+      div.className = "url-row";
+      div.innerHTML = `
+        <div>
+          <strong>${escapeHtml(row.title)}</strong>
+          <code>${escapeHtml(row.url)}</code>
+        </div>
+        <button class="btn btn-small" type="button">Kopyala</button>
+      `;
+      div.querySelector("button").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(row.url);
+          showToast("URL panoya kopyalandı!");
+        } catch (_err) {
+          showToast("Kopyalama başarısız; adresi elle seçip kopyalayabilirsiniz.");
+        }
+      });
+      els.lgUrlGrid.appendChild(div);
+    }
 
     if (state.lanMode) {
       els.lgModeHint.textContent =
-        "LAN modu açık — ev ağınızdaki LG Smart TV bu adreslere doğrudan erişebilir (sadece yerel ağ IP'leri kabul edilir).";
+        "LAN modu açık — ev ağınızdaki LG Smart TV bu adreslere erişebilir (yönetim yalnızca 127.0.0.1 üzerinden aktiftir).";
     } else {
       els.lgModeHint.textContent =
         "Şu an güvenli localhost modundasınız. LG TV'den bağlanmak için sunucuyu '--lan' parametresiyle başlatın.";
@@ -252,8 +371,9 @@
         ? `<span class="backup-badge">+${ch.backup_count} yedek</span>`
         : "";
       const chCountry = (ch.country || "RU").toUpperCase();
-      const countryClass = chCountry === "AZ" ? " az" : (chCountry === "UK" ? " uk" : (chCountry === "US" ? " us" : ""));
-      const countryBadge = `<span class="country-badge${countryClass}">${escapeHtml(chCountry)}</span>`;
+      const cCfg = getCountryCfg(chCountry);
+      const colorName = (cCfg && cCfg.color) || "slate";
+      const countryBadge = `<span class="country-badge color-${escapeHtml(colorName)}">${escapeHtml(chCountry)}</span>`;
       const latTxt = ch.latency_ms ? `${ch.latency_ms} ms` : "";
       const gradeBadge = ch.status === "online"
         ? (ch.tv_ready
@@ -265,6 +385,9 @@
       const flagTxt = !ch.tv_ready ? formatFlags(ch.quality_flags) : "";
       const metaTail = flagTxt || [audioTxt, spdTxt || latTxt || statusText(ch.status)].filter(Boolean).join(" · ");
       const isFav = state.favorites.has(ch.id);
+      const starHtml = state.isAdmin
+        ? `<button class="star-btn${isFav ? " fav" : ""}" title="Favori">${isFav ? "★" : "☆"}</button>`
+        : "";
 
       item.innerHTML = `
         <div class="ch-logo">${logoHtml}</div>
@@ -282,7 +405,7 @@
             <span>${escapeHtml(metaTail)}</span>
           </div>
         </div>
-        <button class="star-btn${isFav ? " fav" : ""}" title="Favori">${isFav ? "★" : "☆"}</button>
+        ${starHtml}
       `;
 
       item.addEventListener("click", (e) => {
@@ -290,10 +413,13 @@
         playChannel(ch);
       });
 
-      item.querySelector(".star-btn").addEventListener("click", async (e) => {
-        e.stopPropagation();
-        await toggleFavorite(ch.id);
-      });
+      const starBtn = item.querySelector(".star-btn");
+      if (starBtn) {
+        starBtn.addEventListener("click", async (e) => {
+          e.stopPropagation();
+          await toggleFavorite(ch.id);
+        });
+      }
 
       frag.appendChild(item);
     }
@@ -421,7 +547,10 @@
   }
 
   async function toggleFavorite(channelId) {
-    const resp = await fetch(`/api/channel/${encodeURIComponent(channelId)}/favorite`, { method: "POST" });
+    const resp = await fetch(`/api/channel/${encodeURIComponent(channelId)}/favorite`, {
+      method: "POST",
+      headers: adminHeaders(),
+    });
     if (!resp.ok) {
       showToast("Favori güncellenemedi.");
       return;
@@ -443,7 +572,7 @@
     try {
       const resp = await fetch("/api/refresh", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: adminHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(channelId ? { channel_id: channelId } : {}),
       });
       const data = await resp.json();
@@ -472,6 +601,7 @@
     try {
       const resp = await fetch(`/api/channel/${encodeURIComponent(state.activeChannelId)}/failover`, {
         method: "POST",
+        headers: adminHeaders(),
       });
       const data = await resp.json();
       showToast(data.message || "İşlem tamamlandı.");
@@ -488,6 +618,284 @@
     }
   }
 
+  function setPublishStatus(text, kind = "info") {
+    if (!els.publishStatusBox) return;
+    if (!text) {
+      els.publishStatusBox.hidden = true;
+      els.publishStatusBox.textContent = "";
+      return;
+    }
+    els.publishStatusBox.hidden = false;
+    els.publishStatusBox.className = `publish-status ${kind}`;
+    els.publishStatusBox.textContent = text;
+  }
+
+  async function triggerPublish() {
+    if (state.publishInProgress || !state.isAdmin) return;
+    state.publishInProgress = true;
+    const origTop = els.publishBtn ? els.publishBtn.textContent : "";
+    const origModal = els.modalPublishBtn ? els.modalPublishBtn.textContent : "";
+    if (els.publishBtn) {
+      els.publishBtn.disabled = true;
+      els.publishBtn.textContent = "Gönderiliyor...";
+    }
+    if (els.modalPublishBtn) {
+      els.modalPublishBtn.disabled = true;
+      els.modalPublishBtn.textContent = "Gönderiliyor...";
+    }
+    setPublishStatus("Yapılandırma gizlilik kontrolünden geçirilip GitHub'a gönderiliyor...", "info");
+
+    try {
+      const resp = await fetch("/api/publish", {
+        method: "POST",
+        headers: adminHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ trigger_workflow: true }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        const msg = data.detail || data.message || "Yayınlama başarısız.";
+        setPublishStatus(`Hata: ${msg}`, "error");
+        showToast(msg, 4500);
+      } else {
+        const msg = data.message || "Tamamlandı.";
+        setPublishStatus(msg, "ok");
+        showToast(msg, 4000);
+      }
+    } catch (_err) {
+      setPublishStatus("Sunucuya ulaşılamadı.", "error");
+      showToast("Sunucuya ulaşılamadı.");
+    } finally {
+      state.publishInProgress = false;
+      if (els.publishBtn) {
+        els.publishBtn.disabled = false;
+        els.publishBtn.textContent = origTop;
+      }
+      if (els.modalPublishBtn) {
+        els.modalPublishBtn.disabled = false;
+        els.modalPublishBtn.textContent = origModal;
+      }
+    }
+  }
+
+  function populateCountryDropdown() {
+    els.addCountrySelect.innerHTML = `<option value="">— Seçiniz veya elle yazın —</option>`;
+    const entries = Object.entries(state.knownCountries).sort((a, b) => a[1].localeCompare(b[1], "tr"));
+    const existing = new Set(state.countries.map((c) => c.code));
+    for (const [code, label] of entries) {
+      const opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = `${label} (${code})${existing.has(code) ? " — ekli" : ""}`;
+      els.addCountrySelect.appendChild(opt);
+    }
+  }
+
+  function renderCountriesTable() {
+    els.countriesTable.innerHTML = "";
+    for (const rec of state.countries) {
+      const h = state.countryHealth[rec.code] || null;
+      const healthHtml = h
+        ? `<span class="health-pill ${escapeHtml(h.status)}">${escapeHtml(h.status === "ok" ? "OK" : h.status === "empty_alert" ? "BOŞ!" : "DÜŞÜK")} · ${h.tv_ready}/${h.online}</span>`
+        : `<span class="health-pill ok">Henüz taranmadı</span>`;
+
+      const row = document.createElement("div");
+      row.className = "country-row";
+      row.innerHTML = `
+        <div class="country-row-top">
+          <div class="country-row-title">
+            <span class="country-badge color-${escapeHtml(rec.color || "slate")}">${escapeHtml(rec.code)}</span>
+            <strong>${escapeHtml(rec.label)}</strong>
+            ${healthHtml}
+          </div>
+          <div class="country-row-actions">
+            <label class="inline-check"><input type="checkbox" data-field="enabled" ${rec.enabled ? "checked" : ""} /> Aktif</label>
+            <button class="btn btn-small btn-primary" data-action="save">Kaydet</button>
+            <button class="btn btn-small btn-danger" data-action="delete">Sil</button>
+          </div>
+        </div>
+        <div class="country-row-fields">
+          <label><span>Grup Adı</span><input type="text" data-field="label" value="${escapeHtml(rec.label)}" /></label>
+          <label><span>Sıra</span><input type="number" data-field="order" min="1" max="999" value="${rec.order}" /></label>
+          <label><span>TV Limit</span><input type="number" data-field="tv_limit" min="0" max="250" value="${rec.tv_limit}" /></label>
+          <label><span>Mod</span>
+            <select data-field="scan_mode">
+              <option value="smart_cap" ${rec.scan_mode === "smart_cap" ? "selected" : ""}>smart_cap</option>
+              <option value="all" ${rec.scan_mode === "all" ? "selected" : ""}>all</option>
+            </select>
+          </label>
+          <label><span>Aday Kotası</span><input type="number" data-field="max_scan_candidates" min="0" max="600" value="${rec.max_scan_candidates}" /></label>
+        </div>
+        <div class="country-row-wide">
+          <label><span>Sabitlenen Kanallar (pinned, virgülle)</span><input type="text" data-field="pinned_channels" value="${escapeHtml((rec.pinned_channels || []).join(", "))}" /></label>
+          <label><span>Hariç Tutulan Kanallar (exclude, virgülle)</span><input type="text" data-field="exclude_channels" value="${escapeHtml((rec.exclude_channels || []).join(", "))}" /></label>
+        </div>
+      `;
+
+      row.querySelector('[data-action="save"]').addEventListener("click", async () => {
+        const splitCsv = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
+        const payload = {
+          label: row.querySelector('[data-field="label"]').value.trim(),
+          enabled: row.querySelector('[data-field="enabled"]').checked,
+          order: parseInt(row.querySelector('[data-field="order"]').value, 10) || rec.order,
+          tv_limit: parseInt(row.querySelector('[data-field="tv_limit"]').value, 10) || 0,
+          scan_mode: row.querySelector('[data-field="scan_mode"]').value,
+          max_scan_candidates: parseInt(row.querySelector('[data-field="max_scan_candidates"]').value, 10) || 0,
+          pinned_channels: splitCsv(row.querySelector('[data-field="pinned_channels"]').value),
+          exclude_channels: splitCsv(row.querySelector('[data-field="exclude_channels"]').value),
+        };
+        const resp = await fetch(`/api/countries/${encodeURIComponent(rec.code)}`, {
+          method: "PATCH",
+          headers: adminHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          showToast(data.detail || "Güncelleme başarısız.");
+          return;
+        }
+        state.countries = data.countries || state.countries;
+        renderCountriesTable();
+        populateCountryDropdown();
+        await fetchChannels();
+        showToast(`${rec.code} güncellendi.`);
+      });
+
+      row.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+        if (!window.confirm(`${rec.label} (${rec.code}) ülkesini listeden silmek istediğinize emin misiniz?`)) return;
+        const resp = await fetch(`/api/countries/${encodeURIComponent(rec.code)}`, {
+          method: "DELETE",
+          headers: adminHeaders(),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          showToast(data.detail || "Silme başarısız.");
+          return;
+        }
+        state.countries = data.countries || [];
+        renderCountriesTable();
+        populateCountryDropdown();
+        await fetchChannels();
+        showToast(`${rec.code} silindi.`);
+      });
+
+      els.countriesTable.appendChild(row);
+    }
+  }
+
+  async function openCountriesModal() {
+    if (!state.isAdmin) return;
+    els.countriesModal.hidden = false;
+    setPublishStatus("");
+    try {
+      const resp = await fetch("/api/countries", { cache: "no-store" });
+      if (!resp.ok) {
+        showToast("Ülke listesi yüklenemedi.");
+        return;
+      }
+      const data = await resp.json();
+      state.countries = data.countries || [];
+      state.knownCountries = data.known_countries || {};
+      populateCountryDropdown();
+      renderCountriesTable();
+    } catch (_err) {
+      showToast("Ülke listesi yüklenemedi.");
+    }
+  }
+
+  async function runCountryPreview() {
+    const code = (els.addCountryCode.value || els.addCountrySelect.value || "").trim();
+    if (!code) {
+      showToast("Önce bir ülke kodu seçin veya yazın.");
+      return;
+    }
+    els.previewCountryBtn.disabled = true;
+    els.previewCountryBtn.textContent = "Test ediliyor...";
+    els.previewBox.hidden = false;
+    els.previewBox.className = "preview-box";
+    els.previewBox.textContent = "iptv-org kataloğu doğrulanıyor ve en iyi 12 aday test ediliyor...";
+
+    try {
+      const resp = await fetch("/api/countries/preview", {
+        method: "POST",
+        headers: adminHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          code,
+          label: els.addCountryLabel.value.trim() || null,
+          scan_mode: els.addCountryScanMode.value,
+          max_scan_candidates: parseInt(els.addCountryMaxCand.value, 10) || 150,
+          sample_probe_limit: 12,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        els.previewBox.className = "preview-box error";
+        els.previewBox.textContent = `Doğrulama başarısız: ${data.detail || data.error || "bilinmeyen hata"}`;
+        return;
+      }
+      const warnLine = data.warning ? `<div style="color:#fde047;margin-bottom:4px;">⚠ ${escapeHtml(data.warning)}</div>` : "";
+      const itemsHtml = (data.sample_channels || [])
+        .map((c) => {
+          const st = c.tv_ready ? `TV-Hazır (${c.tv_grade})` : statusText(c.status);
+          return `<li><span>${escapeHtml(c.display_name)}</span><span>${escapeHtml(st)} · ${escapeHtml(c.resolution_label)}</span></li>`;
+        })
+        .join("");
+      els.previewBox.className = "preview-box";
+      els.previewBox.innerHTML = `
+        ${warnLine}
+        <div><b>${escapeHtml(data.label)} (${escapeHtml(data.code)})</b> — HTTP ${data.status_code} · Ham: ${data.raw_entries} → Filtre: ${data.after_filter_count} → Seçilen: ${data.selected_candidates} · Örnek Test: <b>${data.sample_tv_ready}/${data.sampled_count} TV-Hazır</b> (${data.sample_online} aktif)</div>
+        <ul class="preview-list">${itemsHtml}</ul>
+      `;
+    } catch (_err) {
+      els.previewBox.className = "preview-box error";
+      els.previewBox.textContent = "Ön izleme sırasında sunucu hatası oluştu.";
+    } finally {
+      els.previewCountryBtn.disabled = false;
+      els.previewCountryBtn.textContent = "Ön İzle / Test Et";
+    }
+  }
+
+  async function saveNewCountry() {
+    const code = (els.addCountryCode.value || els.addCountrySelect.value || "").trim();
+    if (!code) {
+      showToast("Önce bir ülke kodu seçin veya yazın.");
+      return;
+    }
+    els.saveCountryBtn.disabled = true;
+    els.saveCountryBtn.textContent = "Doğrulanıyor...";
+    try {
+      const resp = await fetch("/api/countries", {
+        method: "POST",
+        headers: adminHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          code,
+          label: els.addCountryLabel.value.trim() || null,
+          tv_limit: parseInt(els.addCountryTvLimit.value, 10) || 30,
+          scan_mode: els.addCountryScanMode.value,
+          max_scan_candidates: parseInt(els.addCountryMaxCand.value, 10) || 150,
+          enabled: true,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        showToast(data.detail || "Ülke eklenemedi.", 4000);
+        return;
+      }
+      state.countries = data.countries || [];
+      renderCountriesTable();
+      populateCountryDropdown();
+      await fetchChannels();
+      els.addCountryCode.value = "";
+      els.addCountryLabel.value = "";
+      els.addCountrySelect.value = "";
+      const warnMsg = data.warning ? ` (${data.warning})` : "";
+      showToast(`${data.country.label} (${data.country.code}) eklendi${warnMsg}. Taramak için 'Listeyi Şimdi Yenile' kullanabilirsiniz.`, 4500);
+    } catch (_err) {
+      showToast("Ülke eklenirken hata oluştu.");
+    } finally {
+      els.saveCountryBtn.disabled = false;
+      els.saveCountryBtn.textContent = "Kaydet & Ekle";
+    }
+  }
+
   // Event bindings
   els.searchInput.addEventListener("input", () => {
     state.search = els.searchInput.value;
@@ -501,16 +909,6 @@
     els.viewTabs.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === btn));
     renderChannelList();
   });
-
-  if (els.countryPills) {
-    els.countryPills.addEventListener("click", (e) => {
-      const btn = e.target.closest(".cat-pill");
-      if (!btn) return;
-      state.country = btn.dataset.country || "ALL";
-      els.countryPills.querySelectorAll(".cat-pill").forEach((p) => p.classList.toggle("active", p === btn));
-      renderChannelList();
-    });
-  }
 
   els.showTzToggle.addEventListener("change", () => {
     state.showTz = els.showTzToggle.checked;
@@ -530,7 +928,7 @@
     const enabled = els.autoRefreshToggle.checked;
     const resp = await fetch("/api/settings", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ auto_refresh_enabled: enabled }),
     });
     if (resp.ok) {
@@ -542,21 +940,35 @@
     els.lgCard.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  document.querySelectorAll("[data-copy-target]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const targetId = btn.getAttribute("data-copy-target");
-      const text = document.getElementById(targetId)?.textContent || "";
-      if (!text || text === "-") return;
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("URL panoya kopyalandı!");
-      } catch (_err) {
-        showToast("Kopyalama başarısız; adresi elle seçip kopyalayabilirsiniz.");
+  if (els.countriesBtn) els.countriesBtn.addEventListener("click", openCountriesModal);
+  if (els.closeCountriesModal) {
+    els.closeCountriesModal.addEventListener("click", () => {
+      els.countriesModal.hidden = true;
+    });
+  }
+  if (els.countriesModal) {
+    els.countriesModal.addEventListener("click", (e) => {
+      if (e.target === els.countriesModal) els.countriesModal.hidden = true;
+    });
+  }
+  if (els.publishBtn) els.publishBtn.addEventListener("click", triggerPublish);
+  if (els.modalPublishBtn) els.modalPublishBtn.addEventListener("click", triggerPublish);
+  if (els.addCountrySelect) {
+    els.addCountrySelect.addEventListener("change", () => {
+      const code = els.addCountrySelect.value;
+      if (code) {
+        els.addCountryCode.value = code.toLowerCase();
+        els.addCountryLabel.value = state.knownCountries[code] || "";
       }
     });
-  });
+  }
+  if (els.previewCountryBtn) els.previewCountryBtn.addEventListener("click", runCountryPreview);
+  if (els.saveCountryBtn) els.saveCountryBtn.addEventListener("click", saveNewCountry);
 
-  fetchChannels().catch(() => {
-    els.channelList.innerHTML = `<div class="empty-state">Veriler yüklenemedi. Önce 'Listeyi Şimdi Yenile' butonuna basın.</div>`;
+  // Boot: fetch session silently first so admin buttons only show on localhost
+  fetchAdminSession().finally(() => {
+    fetchChannels().catch(() => {
+      els.channelList.innerHTML = `<div class="empty-state">Veriler yüklenemedi. Önce 'Listeyi Şimdi Yenile' butonuna basın.</div>`;
+    });
   });
 })();

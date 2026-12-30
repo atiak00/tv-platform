@@ -266,14 +266,46 @@ def _escape_m3u_attr(value: str) -> str:
     return (value or "").replace('"', "'").replace("\n", " ").replace("\r", " ").strip()
 
 
+def _resolve_countries_cfg(countries_cfg: Optional[list[dict]]) -> list[dict]:
+    if countries_cfg is not None:
+        return countries_cfg
+    try:
+        from app.countries import load_countries
+
+        loaded = load_countries()
+        if loaded:
+            return loaded
+    except Exception:
+        pass
+    return [
+        {"code": "RU", "label": "Rusya", "enabled": True, "order": 1, "tv_limit": 0, "pinned_channels": []},
+        {"code": "AZ", "label": "Azerbaycan", "enabled": True, "order": 2, "tv_limit": 0, "pinned_channels": []},
+        {"code": "UK", "label": "İngiltere", "enabled": True, "order": 3, "tv_limit": 0, "pinned_channels": []},
+        {"code": "US", "label": "Amerika", "enabled": True, "order": 4, "tv_limit": 0, "pinned_channels": []},
+    ]
+
+
+def _is_channel_pinned(ch: dict, pinned_set: set[str]) -> bool:
+    if ch.get("is_pinned"):
+        return True
+    if not pinned_set:
+        return False
+    cid = (ch.get("id") or "").strip().lower()
+    dname = (ch.get("display_name") or "").strip().lower()
+    return cid in pinned_set or dname in pinned_set
+
+
 def select_curated_channels(
     channels: list[dict],
     max_count: int = 500,
     *,
     country: Optional[str] = None,
+    countries_cfg: Optional[list[dict]] = None,
 ) -> list[dict]:
     """Select the cleanest modern Smart-TV-ready channels (no MP2 legacy audio, no slow/heavy streams)."""
     want_country = country.upper() if country else None
+    cfg_list = sorted(_resolve_countries_cfg(countries_cfg), key=lambda c: (int(c.get("order", 999)), c.get("code", "")))
+    cfg_by_code = {str(c.get("code") or "").upper(): c for c in cfg_list}
 
     eligible = [
         ch
@@ -285,31 +317,25 @@ def select_curated_channels(
         and (want_country is None or (ch.get("country") or "RU").upper() == want_country)
     ]
 
-    def _prio_key(c: dict) -> tuple:
-        return (
-            int(c.get("priority_rank", 999)),
-            1 if c.get("using_timezone_fallback") else 0,
-            -int(c.get("tv_score") or 0),
-            -int(c.get("height") or 0),
-            int(c.get("latency_ms") or 999999),
-        )
+    def _pick_country(pool: list[dict], limit: int, pinned_set: set[str]) -> list[dict]:
+        def _sort_key(c: dict) -> tuple:
+            pinned_rank = 0 if _is_channel_pinned(c, pinned_set) else 1
+            prio_flag = 0 if c.get("is_priority") else 1
+            return (
+                pinned_rank,
+                prio_flag,
+                int(c.get("priority_rank", 999)) if prio_flag == 0 else 999,
+                1 if c.get("using_timezone_fallback") else 0,
+                0 if c.get("tv_grade") == "A" else 1,
+                -int(c.get("tv_score") or 0),
+                0 if int(c.get("height") or 0) >= 1080 else (1 if int(c.get("height") or 0) >= 720 else 2),
+                int(c.get("latency_ms") or 999999),
+                (c.get("display_name") or "").lower(),
+            )
 
-    def _extra_key(c: dict) -> tuple:
-        return (
-            1 if c.get("using_timezone_fallback") else 0,
-            0 if c.get("tv_grade") == "A" else 1,
-            -int(c.get("tv_score") or 0),
-            0 if int(c.get("height") or 0) >= 1080 else (1 if int(c.get("height") or 0) >= 720 else 2),
-            int(c.get("latency_ms") or 999999),
-            (c.get("display_name") or "").lower(),
-        )
-
-    def _pick_country(pool: list[dict], limit: int) -> list[dict]:
-        prio = sorted([c for c in pool if c.get("is_priority")], key=_prio_key)
-        ext = sorted([c for c in pool if not c.get("is_priority")], key=_extra_key)
         picked: list[dict] = []
         seen: set[str] = set()
-        for ch in prio + ext:
+        for ch in sorted(pool, key=_sort_key):
             cid = ch.get("id", "")
             if cid and cid not in seen:
                 picked.append(ch)
@@ -319,19 +345,30 @@ def select_curated_channels(
         return picked
 
     if want_country is not None:
-        return _pick_country(eligible, max_count)
+        c_cfg = cfg_by_code.get(want_country) or {}
+        pinned = {str(p).strip().lower() for p in (c_cfg.get("pinned_channels") or []) if str(p).strip()}
+        return _pick_country(eligible, max_count, pinned)
 
-    # Combined /tv.m3u: order RU -> AZ -> UK -> US (within max_count), priority channels first within each
+    # Combined /tv.m3u: iterate enabled countries in configured order and enforce each country's tv_limit
+    enabled_cfgs = [c for c in cfg_list if c.get("enabled", True)]
     selected: list[dict] = []
     remaining = max_count
-    for cc in ("RU", "AZ", "UK", "US"):
+    known_codes = {str(c.get("code") or "").upper() for c in enabled_cfgs}
+
+    for c_cfg in enabled_cfgs:
         if remaining <= 0:
             break
+        cc = str(c_cfg.get("code") or "").upper()
+        if not cc:
+            continue
+        pool = [c for c in eligible if (c.get("country") or "RU").upper() == cc]
         if cc == "RU":
-            pool = [c for c in eligible if (c.get("country") or "RU").upper() not in ("AZ", "UK", "US")]
-        else:
-            pool = [c for c in eligible if (c.get("country") or "RU").upper() == cc]
-        picked = _pick_country(pool, remaining)
+            # Include unrecognized legacy country codes under RU only if no country config exists
+            pool.extend(c for c in eligible if (c.get("country") or "RU").upper() not in known_codes)
+        tv_limit = int(c_cfg.get("tv_limit") or 0)
+        cap = min(tv_limit, remaining) if tv_limit > 0 else remaining
+        pinned = {str(p).strip().lower() for p in (c_cfg.get("pinned_channels") or []) if str(p).strip()}
+        picked = _pick_country(pool, cap, pinned)
         selected.extend(picked)
         remaining -= len(picked)
     return selected
@@ -345,25 +382,40 @@ def generate_playlist_m3u(
     scope: str = "curated",
     max_curated: int = 500,
     country: Optional[str] = None,
+    countries_cfg: Optional[list[dict]] = None,
 ) -> str:
     """Generate a clean #EXTM3U playlist containing working channels.
 
     scope:
-      - "curated": clean modern TV-ready HD channels (RU + AZ + UK + US by default)
+      - "curated": clean modern TV-ready HD channels (ordered by countries.json with tv_limit)
       - "all": all currently online channels (deduplicated)
     mode:
       - "direct": active upstream stream URL
       - "redirect": {base_url}/go/{channel_id}.m3u8 (instant failover without reloading list)
       - "proxy": {base_url}/api/proxy/{channel_id}/stream.m3u8 (closed Mac proxy for LG webOS/Smarters)
     country:
-      - None: all countries; "RU", "AZ", "UK", or "US": filter to that country
+      - None: all enabled countries; ISO-2 code (e.g. "RU", "AZ", "UK", "US", "DE"): filter to that country
     """
     lines = ["#EXTM3U"]
     clean_base = (base_url or "").rstrip("/")
     want_country = country.upper() if country else None
+    resolved_cfg = _resolve_countries_cfg(countries_cfg)
+    label_map = {
+        **COUNTRY_GROUP_LABELS,
+        **{
+            str(c.get("code") or "").upper(): str(c.get("label") or c.get("code") or "").strip()
+            for c in resolved_cfg
+            if c.get("code")
+        },
+    }
 
     if scope == "curated":
-        target_channels = select_curated_channels(channels, max_count=max_curated, country=want_country)
+        target_channels = select_curated_channels(
+            channels,
+            max_count=max_curated,
+            country=want_country,
+            countries_cfg=resolved_cfg,
+        )
     else:
         target_channels = [
             ch
@@ -405,7 +457,7 @@ def generate_playlist_m3u(
         tvg_logo = _escape_m3u_attr(ch.get("tvg_logo", ""))
         ch_country = (ch.get("country") or "RU").upper()
         raw_group = ch.get("category", "Genel")
-        group_label = COUNTRY_GROUP_LABELS.get(ch_country, raw_group)
+        group_label = label_map.get(ch_country, raw_group)
         group = _escape_m3u_attr(group_label)
         name = _escape_m3u_attr(ch.get("display_name", channel_id))
         res_label = active.get("resolution_label") or ch.get("resolution_label") or ""

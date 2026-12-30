@@ -116,7 +116,34 @@ GitHub Actions (`update-playlists.yml`) her **6 saatte bir** ve manuel tetikleme
 
 ---
 
+## Ülke Yönetimi (`countries.json`, Web Panel & `tvctl` CLI)
+
+Tüm aktif ülkeler tek merkezde **`config/countries.json`** dosyasında tutulur (eski `config/sources.json` kaldırıldı).
+
+### Web Arayüzü ("Ülkeler" Sekmesi)
+- Yalnızca **`127.0.0.1`** üzerinden girildiğinde görünür (`--lan` üzerinden gelen cihazlar otomatik olarak **Salt-Okunur (LAN)** modunda açılır).
+- **Ön İzle / Test Et** ile herhangi bir resmi `iptv-org` ülkesi (`DE`, `FR`, `IT`, `TR` vb. — `GB` otomatik `UK` eşleştirilir) kaydetmeden canlı test edilir.
+- **GitHub'a Gönder** butonu yalnızca `config/countries.json` (ve değiştiyse `config/channels_config.json`) dosyasını gizlilik kontrolü + güvenli `rebase` ile gönderip GitHub Actions taramasını tetikler.
+
+### Terminal Aracı (`./tvctl`)
+```bash
+./tvctl list
+./tvctl preview de --limit 12
+./tvctl add de --label "Almanya" --tv-limit 30
+./tvctl disable de
+./tvctl enable de
+./tvctl update de --tv-limit 25
+./tvctl remove de
+./tvctl scan --country de
+./tvctl publish
+```
+
+### GitHub Actions Üzerinden Ülke Ekleme (`manage-countries.yml`)
+Bilgisayar kapalıyken GitHub → **Actions** → **Manage Countries** → **Run workflow** formundan ülke ekleyip çıkarabilirsiniz. Rutin 6 saatlik `update-playlists.yml` yalnızca `contents: read` yetkisiyle çalışır; `contents: write` yetkisi yalnızca manuel `manage-countries.yml` dosyasındadır ve tüm girdiler `env:` üzerinden `app.tvctl apply-env` modülüne güvenli olarak geçirilir.
+
+---
+
 ## Yapılandırma
 
-- `config/sources.json`: Güvenilir açık kaynak M3U listeleri (varsayılan: `iptv-org` `countries/ru.m3u`, `languages/rus.m3u`, `countries/az.m3u`, `countries/uk.m3u`, `countries/us.m3u`).
-- `config/channels_config.json`: Öncelikli kanallar (Rusya + Azerbaycan + İngiltere + Amerika), Kiril/Latin eşleştirmeleri, `timeout_seconds` (`4.5`), `curated_playlist_limit` (`500`) ve `priority_only_countries` (`["US"]`).
+- `config/countries.json`: Tek merkez ülke kayıt defteri (`RU`, `AZ`, `UK`, `US` ve sonradan ekleyeceğiniz tüm ülkeler; `tv_limit`, `scan_mode`, `max_scan_candidates`, `pinned_channels`, `exclude_groups`, `exclude_channels`, `extra_sources`).
+- `config/channels_config.json`: Öncelikli kanal alias eşleştirmeleri, `timeout_seconds` (`4.5`) ve `curated_playlist_limit` (`500`).

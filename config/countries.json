@@ -1,0 +1,152 @@
+{
+  "countries": [
+    {
+      "code": "RU",
+      "label": "Rusya",
+      "enabled": true,
+      "order": 1,
+      "color": "slate",
+      "scan_mode": "all",
+      "max_scan_candidates": 0,
+      "tv_limit": 60,
+      "extra_sources": [
+        {
+          "id": "iptv-org-rus-lang",
+          "name": "iptv-org Russian Language (Official Language List)",
+          "url": "https://iptv-org.github.io/iptv/languages/rus.m3u"
+        }
+      ],
+      "exclude_groups": [],
+      "exclude_channels": [],
+      "exclude_name_patterns": [],
+      "pinned_channels": [
+        "pervyi-kanal",
+        "rossiya-1",
+        "ntv",
+        "zvezda",
+        "rossiya-24",
+        "izvestiya",
+        "moskva-24",
+        "mir-24"
+      ]
+    },
+    {
+      "code": "AZ",
+      "label": "Azerbaycan",
+      "enabled": true,
+      "order": 2,
+      "color": "sky",
+      "scan_mode": "all",
+      "max_scan_candidates": 0,
+      "tv_limit": 20,
+      "extra_sources": [],
+      "exclude_groups": [],
+      "exclude_channels": [
+        "west-azerbaijan-tv",
+        "al-zahra-tv-turkish",
+        "vilayet-tv"
+      ],
+      "exclude_name_patterns": [],
+      "pinned_channels": [
+        "aztv",
+        "space-tv",
+        "baku-tv",
+        "kanal-s",
+        "el-tv",
+        "show-plus-tv",
+        "ayaz-tv"
+      ]
+    },
+    {
+      "code": "UK",
+      "label": "İngiltere",
+      "enabled": true,
+      "order": 3,
+      "color": "purple",
+      "scan_mode": "smart_cap",
+      "max_scan_candidates": 200,
+      "tv_limit": 35,
+      "extra_sources": [],
+      "exclude_groups": [
+        "Religious",
+        "Shop"
+      ],
+      "exclude_channels": [],
+      "exclude_name_patterns": [
+        "^BBC Red Button",
+        "^BBC One .+\\[Geo-blocked\\]",
+        "^BBC Persian",
+        "^BBC News Pashto",
+        "^BBC News Arabic",
+        "^Aaj Tak",
+        "^Aastha",
+        "^Star Bharat",
+        "^Star Vijay",
+        "^StarPlus",
+        "^Utsav ",
+        "^Zee ",
+        "^Anand TV",
+        "^Sangat TV",
+        "^Takbeer TV",
+        "^Ahlulbayt",
+        "^Akaal",
+        "^TBN UK",
+        "^Al Hiwar"
+      ],
+      "pinned_channels": [
+        "bbc-news-uk",
+        "gb-news",
+        "talk-tv",
+        "sky-arts",
+        "top-gear",
+        "graham-norton",
+        "talksport",
+        "red-bull-tv-uk",
+        "amc-europe"
+      ]
+    },
+    {
+      "code": "US",
+      "label": "Amerika",
+      "enabled": true,
+      "order": 4,
+      "color": "rose",
+      "scan_mode": "smart_cap",
+      "max_scan_candidates": 150,
+      "tv_limit": 35,
+      "extra_sources": [],
+      "exclude_groups": [
+        "Religious",
+        "Shop",
+        "Legislative",
+        "Education",
+        "Undefined"
+      ],
+      "exclude_channels": [],
+      "exclude_name_patterns": [
+        "en Espa[nñ]ol",
+        "\\bDeportes\\b",
+        "\\bSpanish\\b",
+        "^(ABC|CBS|NBC|FOX|CW|PBS|MyNetworkTV|Telemundo|Univision)\\s+[KW][A-Z]{2,4}\\b",
+        "^ABC News Live ([2-9]|10)\\b",
+        "^CBS News (Baltimore|Bay Area|Boston|Chicago|Colorado|Detroit|Los Angeles|Miami|Minnesota|Philly|Pittsburgh|Sacramento|Texas)\\b"
+      ],
+      "pinned_channels": [
+        "cnn-us",
+        "cnn-originals-us",
+        "abc-news-live-us",
+        "cbs-news-247-us",
+        "nbc-news-now-us",
+        "bloomberg-tv-us",
+        "reuters-tv-us",
+        "espn-us",
+        "espn-2-us",
+        "nhl-network-us",
+        "bein-sports-xtra-us",
+        "amc-thrillers-us",
+        "court-tv-us",
+        "law-and-crime-us"
+      ]
+    }
+  ]
+}

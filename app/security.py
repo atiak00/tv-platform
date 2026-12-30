@@ -15,7 +15,7 @@ import httpx
 ALLOWED_SCHEMES = frozenset({"http", "https"})
 DEFAULT_TIMEOUT_SECONDS = 4.5
 MAX_PLAYLIST_BYTES = 128 * 1024  # 128 KB strict limit for stream .m3u8 checks
-MAX_CATALOG_BYTES = 2 * 1024 * 1024  # 2 MB limit for trusted sources.json catalogs
+MAX_CATALOG_BYTES = 2 * 1024 * 1024  # 2 MB limit for trusted countries.json catalogs
 MAX_SEGMENT_PROBE_BYTES = 64 * 1024  # 64 KB limit for codec/speed/size verification (<= 128 KB rule)
 MAX_PROXY_SEGMENT_BYTES = 16 * 1024 * 1024  # 16 MB limit for live video proxy segments
 MAX_REDIRECTS = 5
