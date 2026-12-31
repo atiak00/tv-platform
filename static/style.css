@@ -957,3 +957,16 @@ body {
 .admin-only[hidden] {
   display: none !important;
 }
+
+.country-info-banner {
+  font-size: 11.5px;
+  color: #93c5fd;
+  background: rgba(59, 130, 246, 0.12);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+
+.country-info-banner[hidden] {
+  display: none !important;
+}

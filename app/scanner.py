@@ -1388,6 +1388,14 @@ async def run_scan(
     elif want_country and existing_state.get("channels"):
         kept = [c for c in existing_state["channels"] if (c.get("country") or "RU").upper() != want_country]
         final_channels = kept + scanned_records
+        if existing_state.get("sources"):
+            merged_sources: dict[str, dict[str, Any]] = {
+                str(s.get("id")): s for s in existing_state["sources"] if s.get("id")
+            }
+            for s in source_reports:
+                if s.get("id"):
+                    merged_sources[str(s["id"])] = s
+            source_reports = list(merged_sources.values())
     else:
         final_channels = scanned_records
 

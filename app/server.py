@@ -193,15 +193,28 @@ class ServerState:
                 return src
         return None
 
-    async def trigger_scan(self, channel_id: Optional[str] = None) -> dict[str, Any]:
+    async def trigger_scan(
+        self,
+        channel_id: Optional[str] = None,
+        country: Optional[str] = None,
+    ) -> dict[str, Any]:
         async with self.scan_lock:
             self.scan_in_progress = True
             try:
-                new_state = await run_scan(channel_id_filter=channel_id, save=True)
+                new_state = await run_scan(
+                    channel_id_filter=channel_id,
+                    country_filter=country,
+                    save=True,
+                )
                 self.data = new_state
                 self.last_refresh_monotonic = time.monotonic()
                 if channel_id:
                     self.proxy_store.invalidate_channel(channel_id)
+                elif country:
+                    want = country.upper()
+                    for ch in new_state.get("channels") or []:
+                        if (ch.get("country") or "RU").upper() == want:
+                            self.proxy_store.invalidate_channel(ch.get("id", ""))
                 else:
                     for ch in new_state.get("channels") or []:
                         self.proxy_store.invalidate_channel(ch.get("id", ""))
@@ -212,6 +225,7 @@ class ServerState:
 
 class RefreshRequest(BaseModel):
     channel_id: Optional[str] = None
+    country: Optional[str] = None
 
 
 class SettingsUpdate(BaseModel):
@@ -666,16 +680,30 @@ def create_app(
     @app.post("/api/refresh")
     async def refresh_channels(request: Request, payload: Optional[RefreshRequest] = None):
         _enforce_admin_access(request, state, require_csrf=True)
-        if state.scan_in_progress:
+        if state.scan_in_progress or state.scan_lock.locked():
             return JSONResponse(
                 status_code=409,
                 content={"ok": False, "detail": "Tarama zaten devam ediyor."},
             )
         ch_id = payload.channel_id if payload else None
-        new_state = await state.trigger_scan(channel_id=ch_id)
+        norm_country: Optional[str] = None
+        if payload and payload.country:
+            try:
+                norm_country, _ = normalize_country_code(payload.country)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            countries_map = {c["code"].upper(): c for c in load_countries()}
+            c_rec = countries_map.get(norm_country)
+            if c_rec is None:
+                raise HTTPException(status_code=404, detail=f"Ülke bulunamadı: {norm_country}")
+            if not c_rec.get("enabled", True):
+                raise HTTPException(status_code=400, detail=f"Ülke pasif durumda: {norm_country}")
+
+        new_state = await state.trigger_scan(channel_id=ch_id, country=norm_country)
         return {
             "ok": True,
             "channel_id": ch_id,
+            "country": norm_country,
             "updated_at": new_state.get("updated_at"),
             "summary": new_state.get("summary"),
         }

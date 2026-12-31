@@ -21,6 +21,7 @@
     showTz: false,
     csrfToken: "",
     isAdmin: false,
+    scanInProgress: false,
     publishInProgress: false,
     hls: null,
   };
@@ -39,6 +40,7 @@
     searchInput: document.getElementById("searchInput"),
     viewTabs: document.getElementById("viewTabs"),
     countryPills: document.getElementById("countryPills"),
+    countryInfoBanner: document.getElementById("countryInfoBanner"),
     categoryPills: document.getElementById("categoryPills"),
     showTzToggle: document.getElementById("showTzToggle"),
     channelList: document.getElementById("channelList"),
@@ -177,6 +179,7 @@
     state.lanIp = data.lan_ip || "127.0.0.1";
     state.port = data.port || 8088;
     state.updatedAt = data.updated_at;
+    state.scanInProgress = Boolean(data.scan_in_progress);
 
     if (els.autoRefreshToggle) {
       els.autoRefreshToggle.checked = Boolean(data.settings && data.settings.auto_refresh_enabled);
@@ -187,8 +190,10 @@
     }
 
     applyAdminVisibility();
+    syncScanButtons();
     renderTopStats();
     renderCountryPills();
+    renderCountryInfoBanner();
     renderLgInfo();
     renderCategories();
     renderChannelList();
@@ -226,6 +231,54 @@
     }
   }
 
+  function updateRefreshButtonLabel() {
+    if (!els.refreshBtn) return;
+    if (state.scanInProgress) {
+      els.refreshBtn.textContent = "Tarama sürüyor...";
+      return;
+    }
+    if (state.country !== "ALL") {
+      const cfg = getCountryCfg(state.country);
+      const label = (cfg && cfg.label) || state.country;
+      els.refreshBtn.textContent = `${label} Yenile`;
+    } else {
+      els.refreshBtn.textContent = "Listeyi Şimdi Yenile / Kırıkları Onar";
+    }
+  }
+
+  function syncScanButtons() {
+    const busy = state.scanInProgress;
+    if (els.refreshBtn) els.refreshBtn.disabled = busy;
+    if (els.rescanChannelBtn) els.rescanChannelBtn.disabled = busy || !state.activeChannelId;
+    if (els.countriesTable) {
+      els.countriesTable.querySelectorAll('[data-action="scan"]').forEach((btn) => {
+        btn.disabled = busy || btn.dataset.countryEnabled === "0";
+      });
+    }
+    updateRefreshButtonLabel();
+  }
+
+  function renderCountryInfoBanner() {
+    if (!els.countryInfoBanner) return;
+    if (state.view !== "curated" || state.country === "ALL") {
+      els.countryInfoBanner.hidden = true;
+      return;
+    }
+    const cfg = getCountryCfg(state.country);
+    const label = (cfg && cfg.label) || state.country;
+    const tvLimit = cfg ? Number(cfg.tv_limit || 0) : 0;
+    const tvReadyCount = state.channels.filter(
+      (ch) =>
+        (ch.country || "RU").toUpperCase() === state.country &&
+        ch.status === "online" &&
+        Boolean(ch.tv_ready) &&
+        (state.showTz || !ch.is_timezone_variant)
+    ).length;
+    const limitTxt = tvLimit > 0 ? String(tvLimit) : "Sınırsız";
+    els.countryInfoBanner.textContent = `${label}: ${tvReadyCount} TV-Hazır · Karma TV limiti: ${limitTxt}`;
+    els.countryInfoBanner.hidden = false;
+  }
+
   function renderCountryPills() {
     if (!els.countryPills) return;
     const enabled = state.countries.filter((c) => c.enabled !== false);
@@ -244,6 +297,8 @@
       btn.addEventListener("click", () => {
         state.country = item.code;
         renderCountryPills();
+        renderCountryInfoBanner();
+        updateRefreshButtonLabel();
         renderChannelList();
       });
       els.countryPills.appendChild(btn);
@@ -332,7 +387,13 @@
     const q = state.search.trim().toLowerCase();
     return state.channels.filter((ch) => {
       if (!state.showTz && ch.is_timezone_variant) return false;
-      if (state.view === "curated" && !state.curatedIds.has(ch.id)) return false;
+      if (state.view === "curated") {
+        if (state.country === "ALL") {
+          if (!state.curatedIds.has(ch.id)) return false;
+        } else {
+          if (ch.status !== "online" || !ch.tv_ready) return false;
+        }
+      }
       if (state.view === "favorites" && !state.favorites.has(ch.id)) return false;
       if (state.country !== "ALL" && (ch.country || "RU").toUpperCase() !== state.country) return false;
       if (state.category !== "Tümü" && ch.category !== state.category) return false;
@@ -563,17 +624,23 @@
     }
   }
 
-  async function refreshList(channelId = null) {
-    const targetBtn = channelId ? els.rescanChannelBtn : els.refreshBtn;
-    const origText = targetBtn.textContent;
-    targetBtn.disabled = true;
-    targetBtn.textContent = channelId ? "Taranıyor..." : "Tarama sürüyor...";
+  async function refreshList(channelId = null, countryCode = null) {
+    if (state.scanInProgress) {
+      showToast("Bir tarama zaten devam ediyor.");
+      return;
+    }
+    state.scanInProgress = true;
+    syncScanButtons();
+
+    const bodyPayload = {};
+    if (channelId) bodyPayload.channel_id = channelId;
+    else if (countryCode) bodyPayload.country = countryCode;
 
     try {
       const resp = await fetch("/api/refresh", {
         method: "POST",
         headers: adminHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(channelId ? { channel_id: channelId } : {}),
+        body: JSON.stringify(bodyPayload),
       });
       const data = await resp.json();
       if (!resp.ok) {
@@ -581,16 +648,29 @@
         return;
       }
       await fetchChannels();
-      showToast(channelId ? "Kanal yeniden tarandı." : `Tarama bitti: ${data.summary?.online_count ?? 0} aktif kanal.`);
-      if (channelId && state.activeChannelId === channelId) {
-        const updated = getChannelById(channelId);
-        if (updated && updated.status === "online") playChannel(updated);
+      if (els.countriesModal && !els.countriesModal.hidden) {
+        renderCountriesTable();
+      }
+      if (channelId) {
+        showToast("Kanal yeniden tarandı.");
+        if (state.activeChannelId === channelId) {
+          const updated = getChannelById(channelId);
+          if (updated && updated.status === "online") playChannel(updated);
+        }
+      } else if (countryCode) {
+        const cfg = getCountryCfg(countryCode);
+        const h = state.countryHealth[String(countryCode).toUpperCase()];
+        const label = (cfg && cfg.label) || countryCode;
+        const readyN = h ? h.tv_ready : 0;
+        showToast(`${label} yenilendi: ${readyN} TV-Hazır kanal.`);
+      } else {
+        showToast(`Tarama bitti: ${data.summary?.online_count ?? 0} aktif kanal.`);
       }
     } catch (_err) {
       showToast("Sunucuya ulaşılamadı.");
     } finally {
-      targetBtn.textContent = origText;
-      targetBtn.disabled = false;
+      state.scanInProgress = false;
+      syncScanButtons();
     }
   }
 
@@ -708,6 +788,7 @@
           </div>
           <div class="country-row-actions">
             <label class="inline-check"><input type="checkbox" data-field="enabled" ${rec.enabled ? "checked" : ""} /> Aktif</label>
+            <button class="btn btn-small btn-secondary" data-action="scan" data-country-enabled="${rec.enabled ? "1" : "0"}" ${!rec.enabled || state.scanInProgress ? "disabled" : ""}>Tara</button>
             <button class="btn btn-small btn-primary" data-action="save">Kaydet</button>
             <button class="btn btn-small btn-danger" data-action="delete">Sil</button>
           </div>
@@ -729,6 +810,10 @@
           <label><span>Hariç Tutulan Kanallar (exclude, virgülle)</span><input type="text" data-field="exclude_channels" value="${escapeHtml((rec.exclude_channels || []).join(", "))}" /></label>
         </div>
       `;
+
+      row.querySelector('[data-action="scan"]').addEventListener("click", () => {
+        refreshList(null, rec.code);
+      });
 
       row.querySelector('[data-action="save"]').addEventListener("click", async () => {
         const splitCsv = (v) => String(v || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -907,15 +992,19 @@
     if (!btn) return;
     state.view = btn.dataset.view;
     els.viewTabs.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === btn));
+    renderCountryInfoBanner();
     renderChannelList();
   });
 
   els.showTzToggle.addEventListener("change", () => {
     state.showTz = els.showTzToggle.checked;
+    renderCountryInfoBanner();
     renderChannelList();
   });
 
-  els.refreshBtn.addEventListener("click", () => refreshList(null));
+  els.refreshBtn.addEventListener("click", () => {
+    refreshList(null, state.country !== "ALL" ? state.country : null);
+  });
   els.rescanChannelBtn.addEventListener("click", () => {
     if (state.activeChannelId) refreshList(state.activeChannelId);
   });
