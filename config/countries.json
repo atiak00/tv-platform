@@ -8,7 +8,7 @@
       "color": "slate",
       "scan_mode": "all",
       "max_scan_candidates": 0,
-      "tv_limit": 60,
+      "tv_limit": 196,
       "extra_sources": [
         {
           "id": "iptv-org-rus-lang",
