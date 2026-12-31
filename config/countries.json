@@ -156,7 +156,7 @@
       "color": "teal",
       "scan_mode": "smart_cap",
       "max_scan_candidates": 150,
-      "tv_limit": 30,
+      "tv_limit": 80,
       "extra_sources": [],
       "exclude_groups": [
         "Religious",
