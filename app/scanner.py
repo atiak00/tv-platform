@@ -147,21 +147,51 @@ def slugify(text: str) -> str:
     return slug or "channel"
 
 
-def map_group_to_category(group_title: str) -> str:
-    """Map iptv-org English group-title values to Turkish UI categories."""
+MUSIC_NAME_RE = re.compile(
+    r"\b(mtv|vevo|powerturk|power\s+(?:love|dance|tv|pop)|kral\s*(?:pop|tv|fm)|dream\s*turk|"
+    r"number\s*1|hit\s*fm|strana\s*fm|muz[\s-]*tv|muz\s+soyuz|muzyka|clubbing\s+tv|"
+    r"now\s+rock|qwest\s+tv|vantage\s+music|afrobeat|dancehits|shanson|volksmusik|"
+    r"med\s+muzik|trt\s+m[uü]zik|vh010)\b",
+    re.IGNORECASE,
+)
+MOVIE_SERIES_NAME_RE = re.compile(
+    r"\b(trailers\s+uk|bbc\s+first|cine\s*5|sinema|cinema|moviesphere)\b",
+    re.IGNORECASE,
+)
+DOC_OUTDOOR_NAME_RE = re.compile(
+    r"\b(agro\s+tv|chasse\s*&?\s*peche|waypoint\s+tv)\b",
+    re.IGNORECASE,
+)
+
+
+def map_group_to_category(group_title: str, name: str = "") -> str:
+    """Map iptv-org group-title and channel name hints to clean Turkish UI categories."""
+    n = (name or "").strip()
+    if n:
+        if MUSIC_NAME_RE.search(n):
+            return "Müzik"
+        if MOVIE_SERIES_NAME_RE.search(n):
+            return "Film/Dizi"
+        if DOC_OUTDOOR_NAME_RE.search(n):
+            return "Belgesel"
+
     g = (group_title or "").lower()
-    if any(k in g for k in ("news", "business", "legislative")):
+    if "music" in g:
+        return "Müzik"
+    if any(k in g for k in ("news", "business", "weather")):
         return "Haber"
-    if any(k in g for k in ("sport", "auto", "outdoor")):
+    if any(k in g for k in ("sport", "auto")):
         return "Spor"
     if any(k in g for k in ("movie", "series", "classic", "comedy")):
         return "Film/Dizi"
-    if any(k in g for k in ("documentary", "science", "education", "nature", "travel", "history")):
+    if any(k in g for k in ("documentary", "science", "education", "nature", "history", "outdoor")):
         return "Belgesel"
-    if any(k in g for k in ("culture", "music", "art", "religious")):
-        return "Kültür/Müzik"
-    if any(k in g for k in ("kids", "animation", "family")):
+    if any(k in g for k in ("culture", "art", "lifestyle", "cooking", "travel")):
+        return "Kültür"
+    if any(k in g for k in ("kids", "animation")):
         return "Çocuk"
+    if "religious" in g:
+        return "Dini"
     return "Genel"
 
 
@@ -258,7 +288,7 @@ def _apply_smart_cap(
         by_country.setdefault(cc, []).append(ch)
 
     result: list[dict[str, Any]] = []
-    category_order = ("Haber", "Genel", "Spor", "Film/Dizi", "Belgesel", "Kültür/Müzik", "Çocuk")
+    category_order = ("Haber", "Genel", "Spor", "Film/Dizi", "Belgesel", "Müzik", "Kültür", "Çocuk")
 
     for cc, ch_list in by_country.items():
         c_cfg = cfg_by_code.get(cc) or {}
@@ -416,13 +446,13 @@ def group_entries(
             elif is_tz_variant:
                 channel_id = base_slug
                 display_name = cleaned_base
-                category = map_group_to_category(entry.group_title)
+                category = map_group_to_category(entry.group_title, entry.name)
                 is_priority = False
                 priority_rank = 1000
             else:
                 channel_id = base_slug
                 display_name = cleaned_base
-                category = map_group_to_category(entry.group_title)
+                category = map_group_to_category(entry.group_title, entry.name)
                 is_priority = False
                 priority_rank = 1000
 
@@ -978,6 +1008,7 @@ def finalize_channel_record(base: dict[str, Any], probed_sources: list[dict[str,
         "priority_rank": base["priority_rank"],
         "tvg_id": base.get("tvg_id", ""),
         "tvg_logo": base.get("tvg_logo", ""),
+        "group_title_raw": base.get("group_title_raw", ""),
         "status": overall_status,
         "resolution_label": primary.get("resolution_label", "Unknown"),
         "height": int(primary.get("height") or 0),

@@ -315,6 +315,7 @@
         renderCountryPills();
         renderCountryInfoBanner();
         updateRefreshButtonLabel();
+        renderCategories();
         renderChannelList();
       });
       els.countryPills.appendChild(btn);
@@ -370,13 +371,39 @@
     }
   }
 
+  function getBaseFilteredChannels() {
+    const q = state.search.trim().toLowerCase();
+    return state.channels.filter((ch) => {
+      if (!state.showTz && ch.is_timezone_variant) return false;
+      if (state.view === "curated") {
+        // On PC web UI show ALL TV-ready channels (tv_limit applies only to combined LG TV /tv.m3u)
+        if (ch.status !== "online" || !ch.tv_ready) return false;
+      }
+      if (state.view === "favorites" && !state.favorites.has(ch.id)) return false;
+      if (state.country !== "ALL" && (ch.country || "RU").toUpperCase() !== state.country) return false;
+      if (q) {
+        const hay = `${ch.display_name || ""} ${ch.category || ""} ${ch.id || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
   function renderCategories() {
-    const cats = new Set(["Tümü"]);
-    for (const ch of state.channels) {
-      if (ch.category) cats.add(ch.category);
+    const baseList = getBaseFilteredChannels();
+    const counts = { "Tümü": baseList.length };
+    for (const ch of baseList) {
+      const cat = ch.category || "Genel";
+      counts[cat] = (counts[cat] || 0) + 1;
     }
-    const order = ["Tümü", "Genel", "Haber", "Spor", "Film/Dizi", "Belgesel", "Kültür/Müzik", "Çocuk"];
-    const sorted = Array.from(cats).sort((a, b) => {
+
+    if (state.category !== "Tümü" && !counts[state.category]) {
+      state.category = "Tümü";
+    }
+
+    const order = ["Tümü", "Genel", "Haber", "Spor", "Film/Dizi", "Belgesel", "Müzik", "Kültür", "Çocuk"];
+    const nonZeroCats = Object.keys(counts).filter((c) => c === "Tümü" || counts[c] > 0);
+    const sorted = nonZeroCats.sort((a, b) => {
       const ia = order.indexOf(a);
       const ib = order.indexOf(b);
       if (ia !== -1 && ib !== -1) return ia - ib;
@@ -389,7 +416,7 @@
     for (const cat of sorted) {
       const btn = document.createElement("button");
       btn.className = `cat-pill${cat === state.category ? " active" : ""}`;
-      btn.textContent = cat;
+      btn.textContent = `${cat} (${counts[cat] || 0})`;
       btn.addEventListener("click", () => {
         state.category = cat;
         renderCategories();
@@ -400,25 +427,9 @@
   }
 
   function getFilteredChannels() {
-    const q = state.search.trim().toLowerCase();
-    return state.channels.filter((ch) => {
-      if (!state.showTz && ch.is_timezone_variant) return false;
-      if (state.view === "curated") {
-        if (state.country === "ALL") {
-          if (!state.curatedIds.has(ch.id)) return false;
-        } else {
-          if (ch.status !== "online" || !ch.tv_ready) return false;
-        }
-      }
-      if (state.view === "favorites" && !state.favorites.has(ch.id)) return false;
-      if (state.country !== "ALL" && (ch.country || "RU").toUpperCase() !== state.country) return false;
-      if (state.category !== "Tümü" && ch.category !== state.category) return false;
-      if (q) {
-        const hay = `${ch.display_name || ""} ${ch.category || ""} ${ch.id || ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    const baseList = getBaseFilteredChannels();
+    if (state.category === "Tümü") return baseList;
+    return baseList.filter((ch) => (ch.category || "Genel") === state.category);
   }
 
   function renderChannelList() {
@@ -1088,6 +1099,7 @@
   // Event bindings
   els.searchInput.addEventListener("input", () => {
     state.search = els.searchInput.value;
+    renderCategories();
     renderChannelList();
   });
 
@@ -1097,12 +1109,14 @@
     state.view = btn.dataset.view;
     els.viewTabs.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === btn));
     renderCountryInfoBanner();
+    renderCategories();
     renderChannelList();
   });
 
   els.showTzToggle.addEventListener("change", () => {
     state.showTz = els.showTzToggle.checked;
     renderCountryInfoBanner();
+    renderCategories();
     renderChannelList();
   });
 

@@ -8,7 +8,7 @@
       "color": "slate",
       "scan_mode": "all",
       "max_scan_candidates": 0,
-      "tv_limit": 196,
+      "tv_limit": 237,
       "extra_sources": [
         {
           "id": "iptv-org-rus-lang",
@@ -16,7 +16,10 @@
           "url": "https://iptv-org.github.io/iptv/languages/rus.m3u"
         }
       ],
-      "exclude_groups": [],
+      "exclude_groups": [
+        "Religious",
+        "Shop"
+      ],
       "exclude_channels": [],
       "exclude_name_patterns": [],
       "pinned_channels": [
@@ -40,7 +43,10 @@
       "max_scan_candidates": 0,
       "tv_limit": 25,
       "extra_sources": [],
-      "exclude_groups": [],
+      "exclude_groups": [
+        "Religious",
+        "Shop"
+      ],
       "exclude_channels": [
         "west-azerbaijan-tv",
         "al-zahra-tv-turkish",
@@ -65,7 +71,7 @@
       "color": "purple",
       "scan_mode": "smart_cap",
       "max_scan_candidates": 200,
-      "tv_limit": 35,
+      "tv_limit": 100,
       "extra_sources": [],
       "exclude_groups": [
         "Religious",
@@ -113,7 +119,7 @@
       "color": "rose",
       "scan_mode": "smart_cap",
       "max_scan_candidates": 150,
-      "tv_limit": 35,
+      "tv_limit": 100,
       "extra_sources": [],
       "exclude_groups": [
         "Religious",
