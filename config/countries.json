@@ -147,6 +147,26 @@
         "court-tv-us",
         "law-and-crime-us"
       ]
+    },
+    {
+      "code": "TR",
+      "label": "Türkiye",
+      "enabled": true,
+      "order": 5,
+      "color": "teal",
+      "scan_mode": "smart_cap",
+      "max_scan_candidates": 150,
+      "tv_limit": 30,
+      "extra_sources": [],
+      "exclude_groups": [
+        "Religious",
+        "Shop",
+        "Legislative",
+        "Undefined"
+      ],
+      "exclude_channels": [],
+      "exclude_name_patterns": [],
+      "pinned_channels": []
     }
   ]
 }
