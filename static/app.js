@@ -24,7 +24,23 @@
     scanInProgress: false,
     publishInProgress: false,
     hls: null,
+    userVolume: 0.8,
+    userMuted: false,
+    isSwitchingAudio: false,
+    playToken: 0,
+    unmuteTimer: null,
+    fadeRaf: null,
+    playingHandler: null,
   };
+
+  try {
+    const savedVol = parseFloat(localStorage.getItem("tv_user_volume"));
+    if (!Number.isNaN(savedVol) && savedVol >= 0 && savedVol <= 1) state.userVolume = savedVol;
+    const savedMute = localStorage.getItem("tv_user_muted");
+    if (savedMute === "1") state.userMuted = true;
+  } catch (_err) {
+    // Ignore storage errors in private browsing
+  }
 
   const els = {
     statReady: document.getElementById("statReady"),
@@ -499,14 +515,90 @@
     els.overlay.classList.add("hidden");
   }
 
-  function destroyPlayer() {
-    if (state.hls) {
-      state.hls.destroy();
-      state.hls = null;
+  function cancelAudioTransition() {
+    if (state.unmuteTimer !== null) {
+      clearTimeout(state.unmuteTimer);
+      state.unmuteTimer = null;
     }
-    els.video.pause();
-    els.video.removeAttribute("src");
-    els.video.load();
+    if (state.fadeRaf !== null) {
+      cancelAnimationFrame(state.fadeRaf);
+      state.fadeRaf = null;
+    }
+    if (state.playingHandler) {
+      els.video.removeEventListener("playing", state.playingHandler);
+      state.playingHandler = null;
+    }
+  }
+
+  function scheduleAudioFadeIn(token) {
+    cancelAudioTransition();
+    const onPlaying = () => {
+      els.video.removeEventListener("playing", onPlaying);
+      if (state.playingHandler === onPlaying) state.playingHandler = null;
+      if (token !== state.playToken) return;
+
+      // Wait briefly for initial MPEG-TS/AAC frames to settle before restoring audio
+      state.unmuteTimer = setTimeout(() => {
+        state.unmuteTimer = null;
+        if (token !== state.playToken) return;
+
+        const targetVol = Math.max(0, Math.min(1, state.userVolume));
+        if (state.userMuted || targetVol === 0) {
+          els.video.muted = true;
+          els.video.volume = targetVol;
+          state.isSwitchingAudio = false;
+          return;
+        }
+
+        els.video.volume = 0;
+        els.video.muted = false;
+        const durationMs = 250;
+        const startedAt = performance.now();
+
+        const step = (now) => {
+          if (token !== state.playToken) {
+            state.fadeRaf = null;
+            return;
+          }
+          const t = Math.min(1, (now - startedAt) / durationMs);
+          els.video.volume = targetVol * t;
+          if (t < 1) {
+            state.fadeRaf = requestAnimationFrame(step);
+          } else {
+            state.fadeRaf = null;
+            state.isSwitchingAudio = false;
+          }
+        };
+        state.fadeRaf = requestAnimationFrame(step);
+      }, 200);
+    };
+    state.playingHandler = onPlaying;
+    els.video.addEventListener("playing", onPlaying);
+  }
+
+  function destroyPlayer() {
+    cancelAudioTransition();
+    state.isSwitchingAudio = true;
+
+    // Mute and pause FIRST to avoid CoreAudio pop when tearing down MediaSource
+    try {
+      els.video.muted = true;
+      els.video.volume = 0;
+      els.video.pause();
+    } catch (_err) {}
+
+    if (state.hls) {
+      const oldHls = state.hls;
+      state.hls = null;
+      try { oldHls.stopLoad(); } catch (_err) {}
+      try { oldHls.detachMedia(); } catch (_err) {}
+      try { oldHls.destroy(); } catch (_err) {}
+    }
+
+    try {
+      els.video.removeAttribute("src");
+      els.video.load();
+    } catch (_err) {}
   }
 
   function updateActiveBar(ch) {
@@ -562,12 +654,14 @@
   }
 
   function playChannel(ch) {
+    const token = ++state.playToken;
     state.activeChannelId = ch.id;
     renderChannelList();
     updateActiveBar(ch);
     destroyPlayer();
 
     if (ch.status !== "online") {
+      state.isSwitchingAudio = false;
       showOverlay(
         `${ch.display_name} (${statusText(ch.status)})`,
         "Bu kanal şu an erişilebilir değil. 'Kanalı Yenile' ile tekrar deneyebilirsiniz."
@@ -577,6 +671,7 @@
 
     const streamUrl = `/api/proxy/${encodeURIComponent(ch.id)}/stream.m3u8?t=${Date.now()}`;
     hideOverlay();
+    scheduleAudioFadeIn(token);
 
     if (window.Hls && window.Hls.isSupported()) {
       const hls = new window.Hls({
@@ -586,23 +681,32 @@
         maxBufferLength: 30,
       });
       state.hls = hls;
-      hls.loadSource(streamUrl);
-      hls.attachMedia(els.video);
+      hls.on(window.Hls.Events.MEDIA_ATTACHED, () => {
+        if (token !== state.playToken || state.hls !== hls) return;
+        hls.loadSource(streamUrl);
+      });
       hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        if (token !== state.playToken || state.hls !== hls) return;
         els.video.play().catch(() => {});
       });
       hls.on(window.Hls.Events.ERROR, (_ev, data) => {
+        if (token !== state.playToken || state.hls !== hls) return;
         if (data && data.fatal) {
+          cancelAudioTransition();
+          state.isSwitchingAudio = false;
           showOverlay(
             "Yayın oynatılamadı",
             "Akış yanıt vermedi veya kesildi. 'Yedek Kaynağa Geç' butonunu deneyebilirsiniz."
           );
         }
       });
+      hls.attachMedia(els.video);
     } else if (els.video.canPlayType("application/vnd.apple.mpegurl")) {
       els.video.src = streamUrl;
       els.video.play().catch(() => {});
     } else {
+      cancelAudioTransition();
+      state.isSwitchingAudio = false;
       showOverlay("Desteklenmeyen Tarayıcı", "Tarayıcınız HLS oynatmayı desteklemiyor.");
     }
   }
@@ -1053,6 +1157,16 @@
   }
   if (els.previewCountryBtn) els.previewCountryBtn.addEventListener("click", runCountryPreview);
   if (els.saveCountryBtn) els.saveCountryBtn.addEventListener("click", saveNewCountry);
+
+  els.video.addEventListener("volumechange", () => {
+    if (state.isSwitchingAudio) return;
+    state.userVolume = els.video.volume;
+    state.userMuted = els.video.muted;
+    try {
+      localStorage.setItem("tv_user_volume", String(state.userVolume));
+      localStorage.setItem("tv_user_muted", state.userMuted ? "1" : "0");
+    } catch (_err) {}
+  });
 
   // Boot: fetch session silently first so admin buttons only show on localhost
   fetchAdminSession().finally(() => {
